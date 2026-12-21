@@ -8,8 +8,8 @@
   <link rel="stylesheet" href="style.css" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https:; worker-src 'self' blob:; child-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <script src="js/theme-init.js"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4/dist/maplibre-gl.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous" />
 </head>
 <body>
 
@@ -34,6 +34,12 @@
     </div>
 
     <div id="sidebar-toolbar">
+      <select id="lang-select" class="lang-select" aria-label="Language" title="Language">
+        <option value="en" title="English" aria-label="English">EN</option>
+        <option value="es" title="Español" aria-label="Español">ES</option>
+        <option value="ca" title="Català" aria-label="Català">CA</option>
+        <option value="fr" title="Français" aria-label="Français">FR</option>
+      </select>
       <button id="theme-toggle-btn" class="sidebar-toolbar-btn" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
         <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
         <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
@@ -169,6 +175,15 @@
           <div class="piste-legend-row"><span class="piste-swatch piste-swatch-lift"></span>Lift</div>
         </div>
 
+        <!-- Sea conditions (visible while the 🌊 tool is active; follows the map centre) -->
+        <div id="sea-panel" style="display:none" aria-live="polite">
+          <div class="sea-panel-head">
+            <span class="sea-panel-title">🌊 Sea forecast</span>
+            <button type="button" id="sea-panel-close" class="sea-panel-close" aria-label="Hide sea conditions">✕</button>
+          </div>
+          <div id="sea-panel-body"></div>
+        </div>
+
         <!-- Vertical toolbar (opens from the map menu icon in the search bar; hidden by default) -->
         <div id="map-toolbar" hidden>
           <button class="map-tool" id="btn-zoom-in" title="Zoom in" aria-label="Zoom in">
@@ -193,6 +208,7 @@
           </button>
           <div class="tool-sep"></div>
           <button class="map-tool" id="btn-ski" title="Show ski resort pistes for this area" aria-label="Show ski resort pistes for this area">❄️</button>
+          <button class="map-tool" id="btn-sea" title="Show sea conditions near the map centre" aria-label="Show sea conditions near the map centre">🌊</button>
           <div class="tool-sep"></div>
           <button class="map-tool" id="btn-places" title="Places" aria-label="Places">📍</button>
           <div class="tool-sep"></div>
@@ -273,6 +289,7 @@
               <span id="route-reversed-badge" class="route-reversed-badge" title="This route's direction has been reversed from its original recording" style="display:none">⇄ Reversed</span>
             </div>
             <div class="route-header-controls">
+              <button id="btn-route-info" class="btn-share-route" title="Route info: steepness, road surface and road type" aria-label="Route info" aria-expanded="false" aria-controls="route-info-card">ℹ️</button>
               <button id="btn-trim-route" class="btn-share-route" title="Edit start/end points" aria-label="Edit start/end points">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
               </button>
@@ -294,6 +311,7 @@
                 <div id="download-menu" class="download-menu" hidden>
                   <button class="download-menu-item" id="dl-full">Full track</button>
                   <button class="download-menu-item" id="dl-simplified">Simplified track</button>
+                  <button class="download-menu-item" id="dl-sheet">Route sheet (print / PDF)</button>
                 </div>
               </div>
               <button id="btn-send-to-gps" class="btn-share-route" title="Send to my GPS app" aria-label="Send to my GPS app">
@@ -399,6 +417,18 @@
           <div class="weather-header">
             <h3>7-Day Forecast</h3>
             <span id="weather-location" class="weather-loc"></span>
+            <div id="info-toggles" class="info-toggles" role="toolbar" aria-label="Show or hide route information">
+              <button type="button" class="info-toggle" data-info="mountain" title="Mountain conditions (freezing level, storms, avalanche, daylight…)" aria-label="Mountain conditions">🏔️</button>
+              <button type="button" class="info-toggle" data-info="air" title="Air quality and pollen (pollen: Europe only, about 3 days ahead)" aria-label="Air quality and pollen">🌼</button>
+              <span class="info-toggles-sep" aria-hidden="true"></span>
+              <button type="button" class="info-toggle" data-info="terrain" title="Terrain: what the route is made of" aria-label="Terrain">🛣️</button>
+              <button type="button" class="info-toggle" data-info="water" title="Water on the map" aria-label="Water on the map">🚰</button>
+              <button type="button" class="info-toggle" data-info="huts" title="Huts and shelters on the map" aria-label="Huts and shelters on the map">⛺️</button>
+              <button type="button" class="info-toggle" data-info="crossings" title="Water crossings and river flow" aria-label="Water crossings">🏞️</button>
+              <button type="button" class="info-toggle" data-info="access" title="Access and seasonal restrictions" aria-label="Access restrictions">🚧</button>
+              <span class="info-toggles-sep" aria-hidden="true"></span>
+              <button type="button" class="info-toggle" data-info="transit" title="Getting there by public transport" aria-label="Public transport">🚆</button>
+            </div>
           </div>
           <div class="weather-legend">
             <span class="wl-item wl-best">Good</span>
@@ -406,8 +436,35 @@
             <span class="wl-item wl-bad">Avoid</span>
           </div>
           <div id="weather-days"></div>
+          <div id="weather-mountain"></div>
           <div id="weather-hourly" style="display:none"></div>
           <p class="weather-disclaimer">Always use your own judgement before going out. Colour highlights are indicative only — check the full forecast and make your own decision.</p>
+        </div>
+
+        <div id="terrain-section" style="display:none">
+          <div class="weather-header terrain-header"><h3>Route details</h3></div>
+          <div id="terrain-body"></div>
+          <p class="weather-disclaimer">From OpenStreetMap and the Open-Meteo flood model. Mapped data can be incomplete or out of date, and it is not live: check local sources for closures and conditions.</p>
+        </div>
+
+        <div id="transit-section" style="display:none">
+          <div class="weather-header"><h3>Getting there by public transport</h3></div>
+          <form id="transit-form" class="transit-form" autocomplete="off">
+            <select id="transit-direction" aria-label="Direction">
+              <option value="to">To the start, from</option>
+              <option value="from">Back from the end, to</option>
+            </select>
+            <input id="transit-place" type="text" placeholder="Town, station or address" aria-label="Place" />
+            <button type="button" id="transit-locate" class="transit-icon-btn" title="Use my location" aria-label="Use my location">📍</button>
+            <select id="transit-timemode" aria-label="Time mode">
+              <option value="depart">Leave at</option>
+              <option value="arrive">Arrive by</option>
+            </select>
+            <input id="transit-time" type="datetime-local" aria-label="Date and time" />
+            <button type="submit" class="terrain-btn" id="transit-search">Find connections</button>
+          </form>
+          <div id="transit-results"></div>
+          <p data-i18n-html class="weather-disclaimer">Timetables from <a href="https://transitous.org" target="_blank" rel="noopener noreferrer">Transitous</a>, a community-run open trip planner. Coverage and accuracy vary by region: confirm with the operator before you travel. Includes up to an hour's walk between the stop and the route.</p>
         </div>
 
         <!-- Track creator action bar -->
@@ -443,7 +500,7 @@
       <h3 id="pat-modal-title">GitHub Token Required</h3>
       <button id="pat-modal-close" class="share-close-btn" title="Close" aria-label="Close">✕</button>
     </div>
-    <p class="share-dialog-hint">To share routes you need a GitHub Personal Access Token (PAT) with the <code>gist</code> scope. It is stored only in <em>this browser</em> and is never sent anywhere except GitHub.</p>
+    <p data-i18n-html class="share-dialog-hint">To share routes you need a GitHub Personal Access Token (PAT) with the <code>gist</code> scope. It is stored only in <em>this browser</em> and is never sent anywhere except GitHub.</p>
     <p class="share-dialog-hint">Recipients don't need a token — anyone with the link can view the route.</p>
     <div class="pat-input-row">
       <input type="password" id="pat-token-input" class="share-url-input pat-token-input" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off" spellcheck="false" />
@@ -522,7 +579,7 @@
       <h3 id="gh-import-modal-title">Import from GitHub</h3>
       <button id="gh-import-modal-close" class="share-close-btn" title="Close" aria-label="Close">✕</button>
     </div>
-    <p class="share-dialog-hint">Fetch <code>gpx-library.json</code> from a GitHub repository. The repo must contain a file exported from this app.</p>
+    <p data-i18n-html class="share-dialog-hint">Fetch <code>gpx-library.json</code> from a GitHub repository. The repo must contain a file exported from this app.</p>
     <label class="pat-input-row">
       <span class="pat-field-label">Repository</span>
       <input type="text" id="gh-import-repo-input" class="share-url-input pat-token-input" placeholder="username/repo-name" autocomplete="off" spellcheck="false" />
@@ -547,8 +604,8 @@
       <h3 id="backup-modal-title">GitHub Backup Settings</h3>
       <button id="backup-modal-close" class="share-close-btn" title="Close" aria-label="Close">✕</button>
     </div>
-    <p class="share-dialog-hint">Your library will be automatically saved as <code>gpx-library.json</code> in a private GitHub repository, 30 seconds after any change.</p>
-    <p class="share-dialog-hint">Your token needs the <code>repo</code> scope (in addition to <code>gist</code> for sharing). Leave the field empty to disable backup.</p>
+    <p data-i18n-html class="share-dialog-hint">Your library will be automatically saved as <code>gpx-library.json</code> in a private GitHub repository, 30 seconds after any change.</p>
+    <p data-i18n-html class="share-dialog-hint">Your token needs the <code>repo</code> scope (in addition to <code>gist</code> for sharing). Leave the field empty to disable backup.</p>
     <p id="backup-last-error" class="pat-error" style="display:none"></p>
     <label class="pat-input-row">
       <span class="pat-field-label">Repository</span>
@@ -903,16 +960,20 @@
 </div>
 
 <!-- Leaflet -->
-<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <!-- Leaflet.heat (heatmap layer for overview mode) -->
-<script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js" integrity="sha384-mFKkGiGvT5vo1fEyGCD3hshDdKmW3wzXW/x+fWriYJArD0R3gawT6lMvLboM22c0" crossorigin="anonymous"></script>
 <!-- Chart.js -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js" integrity="sha384-FcQlsUOd0TJjROrBxhJdUhXTUgNJQxTMcxZe6nHbaEfFL1zjQ+bq/uRoBQxb0KMo" crossorigin="anonymous"></script>
 <!-- MapLibre GL JS (3D terrain) -->
-<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js" integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"></script>
 <!-- QR code generation -->
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
 <!-- App scripts -->
+<script src="js/i18n.js"></script>
+<script src="js/i18n/es.js"></script>
+<script src="js/i18n/ca.js"></script>
+<script src="js/i18n/fr.js"></script>
 <script src="js/util.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/gpxParser.js"></script>
@@ -923,6 +984,13 @@
 <script src="js/activities.js"></script>
 <script src="js/places.js"></script>
 <script src="js/view3d.js"></script>
+<script src="js/routeInfo.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/huts.js"></script>
+<script src="js/mountainWeather.js"></script>
+<script src="js/airSea.js"></script>
+<script src="js/avalanche.js"></script>
+<script src="js/transit.js"></script>
 <script src="js/app.js"></script>
 
 </body>
