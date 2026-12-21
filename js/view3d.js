@@ -46,8 +46,9 @@ const View3D = (() => {
   function buildGeoJSON(points) {
     const hasEle  = points.some(p => p.ele !== null && p.ele !== undefined);
     const eles    = points.map(p => (p.ele != null) ? p.ele : 0);
-    const minEle  = Math.min(...eles);
-    const maxEle  = Math.max(...eles);
+    // reduce, not Math.min(...eles): spreading a very long track overflows the call stack.
+    const minEle  = eles.reduce((m, e) => e < m ? e : m, Infinity);
+    const maxEle  = eles.reduce((m, e) => e > m ? e : m, -Infinity);
     const eleRange = Math.max(maxEle - minEle, 1);
 
     const features = [];
