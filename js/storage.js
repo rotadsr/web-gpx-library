@@ -41,35 +41,39 @@ const Storage = (() => {
    * Every record carries a stable `uid` (survives export/import, unlike the
    * local autoincrement id) so incremental backups can track it as one file.
    */
-  function saveRoute(route) {
+  // Resolves only once the transaction has committed. A request can succeed and the
+  // transaction still abort afterwards (e.g. storage quota exceeded), losing the write.
+  function txDone(tx) {
     return new Promise((resolve, reject) => {
-      const tx    = db.transaction(STORE, 'readwrite');
-      const store = tx.objectStore(STORE);
-      const data  = { ...route, updatedAt: new Date().toISOString() };
-      delete data._parsed; // transient in-memory cache of GPXParser.parse(); never persist a stale shape
-      if (!data.createdAt) data.createdAt = data.updatedAt;
-
-      let req;
-      if (typeof data.id === 'number') {
-        // In-memory copies may predate uids; keep the stored one rather than dropping it.
-        const getReq = store.get(data.id);
-        getReq.onsuccess = e => {
-          const existing = e.target.result;
-          if (!data.uid) data.uid = (existing && existing.uid) || newUid();
-          req = store.put(data);
-          req.onsuccess = ev => resolve(ev.target.result);
-          req.onerror   = ev => reject(ev.target.error);
-        };
-        getReq.onerror = e => reject(e.target.error);
-      } else {
-        const d = { ...data };
-        delete d.id;
-        if (!d.uid) d.uid = newUid();
-        req = store.add(d);
-        req.onsuccess = e => resolve(e.target.result);
-        req.onerror   = e => reject(e.target.error);
-      }
+      tx.oncomplete = () => resolve();
+      tx.onerror    = e => { e.preventDefault(); reject(tx.error || e.target.error); };
+      tx.onabort    = () => reject(tx.error || new Error('Storage transaction aborted'));
     });
+  }
+
+  function saveRoute(route) {
+    const tx    = db.transaction(STORE, 'readwrite');
+    const done  = txDone(tx);
+    const store = tx.objectStore(STORE);
+    const data  = { ...route, updatedAt: new Date().toISOString() };
+    delete data._parsed; // transient in-memory cache of GPXParser.parse(); never persist a stale shape
+    if (!data.createdAt) data.createdAt = data.updatedAt;
+
+    let key;
+    if (typeof data.id === 'number') {
+      // In-memory copies may predate uids; keep the stored one rather than dropping it.
+      store.get(data.id).onsuccess = e => {
+        const existing = e.target.result;
+        if (!data.uid) data.uid = (existing && existing.uid) || newUid();
+        store.put(data).onsuccess = ev => { key = ev.target.result; };
+      };
+    } else {
+      const d = { ...data };
+      delete d.id;
+      if (!d.uid) d.uid = newUid();
+      store.add(d).onsuccess = e => { key = e.target.result; };
+    }
+    return done.then(() => key);
   }
 
   /** Give records saved before uids existed one. Doesn't touch updatedAt. */
@@ -100,12 +104,10 @@ const Storage = (() => {
   }
 
   function deleteRoute(id) {
-    return new Promise((resolve, reject) => {
-      const tx  = db.transaction(STORE, 'readwrite');
-      const req = tx.objectStore(STORE).delete(id);
-      req.onsuccess = () => resolve();
-      req.onerror   = e => reject(e.target.error);
-    });
+    const tx = db.transaction(STORE, 'readwrite');
+    const done = txDone(tx);
+    tx.objectStore(STORE).delete(id);
+    return done;
   }
 
   /**
@@ -148,33 +150,56 @@ const Storage = (() => {
     const hasExtra = !isBareArray && data && (data.places || data.placeCategories);
     if (!routes.length && !hasExtra) throw new Error('No routes found in file');
 
-    if (mode === 'overwrite') {
-      await clearAll();
-    }
-
-    const seenUids = new Set(mode === 'overwrite' ? [] : (await getAllRoutes()).map(r => r.uid));
-    let count = 0;
+    // Only replace the routes when the file actually has some: overwriting with a
+    // places-only file must not wipe the route library.
+    const replaceRoutes = mode === 'overwrite' && routes.length > 0;
+    // Merge: a route whose uid is already in the library is the same route (e.g. the
+    // same backup imported twice). Update it only if the imported copy is newer,
+    // otherwise skip it — never add it again as a duplicate.
+    const existingByUid = new Map(replaceRoutes ? [] :
+      (await getAllRoutes()).filter(r => r.uid).map(r => [r.uid, r]));
+    const seenUids = new Set();
+    const now = new Date().toISOString();
+    const records = [];
     for (const route of routes) {
       const r = { ...route };
-      delete r.id; // always insert as new record to avoid key conflicts
-      if (r.uid && seenUids.has(r.uid)) delete r.uid; // merged duplicate: gets a fresh uid
-      if (r.uid) seenUids.add(r.uid);
-      await saveRoute(r);
-      count++;
+      delete r.id;      // local autoincrement key: never trust the file's
+      delete r._parsed;
+      if (r.uid && seenUids.has(r.uid)) continue; // repeated within the file itself
+      const existing = r.uid ? existingByUid.get(r.uid) : null;
+      if (existing) {
+        const newer = r.updatedAt && (!existing.updatedAt || r.updatedAt > existing.updatedAt);
+        if (!newer) { seenUids.add(r.uid); continue; }
+        r.id = existing.id; // replace the existing record in place
+      }
+      if (!r.createdAt) r.createdAt = now;
+      if (!r.updatedAt) r.updatedAt = now;
+      if (!r.uid) r.uid = newUid();
+      seenUids.add(r.uid);
+      records.push(r);
     }
+
+    // One transaction for the clear and every insert: if anything fails (bad record,
+    // quota), it all rolls back and the existing library is left untouched.
+    if (records.length) {
+      const tx = db.transaction(STORE, 'readwrite');
+      const done = txDone(tx);
+      const store = tx.objectStore(STORE);
+      try {
+        if (replaceRoutes) store.clear();
+        for (const r of records) store.put(r); // put: adds new records, replaces updated ones
+      } catch (err) { // e.g. DataCloneError on a malformed record: undo the clear too
+        tx.abort();
+        await done.catch(() => {});
+        throw err;
+      }
+      await done;
+    }
+    const count = records.length;
 
     if (typeof onExtra === 'function' && !isBareArray) onExtra(data);
 
     return count;
-  }
-
-  function clearAll() {
-    return new Promise((resolve, reject) => {
-      const tx  = db.transaction(STORE, 'readwrite');
-      const req = tx.objectStore(STORE).clear();
-      req.onsuccess = () => resolve();
-      req.onerror   = e => reject(e.target.error);
-    });
   }
 
   return { init, saveRoute, ensureUids, getAllRoutes, deleteRoute, exportLibrary, importLibrary };
