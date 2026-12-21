@@ -1,0 +1,256 @@
+en	es	ca	fr
+Language	Idioma	Idioma	Langue
+Updated	Actualizado	Actualitzat	Mis à jour
+Difficulty	Dificultad	Dificultat	Difficulté
+Status	Estado	Estat	État
+My Library	Mi biblioteca	La meva biblioteca	Ma bibliothèque
+Show all	Mostrar todo	Mostra-ho tot	Tout afficher
+0 routes selected	0 rutas seleccionadas	0 rutes seleccionades	0 itinéraire sélectionné
+Sets…	Conjuntos…	Conjunts…	Sélections…
+Upload GPX files	Subir archivos GPX	Puja fitxers GPX	Importer des fichiers GPX
+drag & drop · or click	arrastra y suelta · o haz clic	arrossega i deixa anar · o fes clic	glisser-déposer · ou cliquer
+Routes	Rutas	Rutes	Itinéraires
+Click the map to place a pin	Haz clic en el mapa para colocar un marcador	Fes clic al mapa per col·locar un marcador	Cliquez sur la carte pour placer un repère
+Cancel	Cancelar	Cancel·la	Annuler
+Click the map to place a waypoint	Haz clic en el mapa para colocar un punto de paso	Fes clic al mapa per col·locar un punt de pas	Cliquez sur la carte pour placer un point de passage
+Piste difficulty	Dificultad de las pistas	Dificultat de les pistes	Difficulté des pistes
+Beginner	Debutante	Debutant	Débutant
+Easy	Fácil	Fàcil	Facile
+Intermediate	Intermedio	Intermedi	Intermédiaire
+Advanced	Avanzado	Avançat	Avancé
+Expert	Experto	Expert	Expert
+Lift	Remonte	Remuntador	Remontée mécanique
+🌊 Sea forecast	🌊 Previsión marítima	🌊 Previsió marítima	🌊 Prévisions marines
+Map Layers	Capas del mapa	Capes del mapa	Couches de la carte
+Legend	Leyenda	Llegenda	Légende
+Start point	Punto de inicio	Punt d'inici	Point de départ
+End point	Punto final	Punt final	Point d'arrivée
+Route track	Traza de la ruta	Traça de la ruta	Tracé de l'itinéraire
+Elevation cursor	Cursor de altitud	Cursor d'altitud	Curseur d'altitude
+Your location	Tu ubicación	La teva ubicació	Votre position
+Places	Lugares	Llocs	Lieux
+Show places on map	Mostrar lugares en el mapa	Mostra els llocs al mapa	Afficher les lieux sur la carte
+＋ Add place	＋ Añadir lugar	＋ Afegeix un lloc	＋ Ajouter un lieu
+Manage places…	Gestionar lugares…	Gestiona els llocs…	Gérer les lieux…
+This route was shared via a link. Save it to your library to keep it permanently.	Esta ruta se ha compartido mediante un enlace. Guárdala en tu biblioteca para conservarla.	Aquesta ruta s'ha compartit amb un enllaç. Desa-la a la teva biblioteca per conservar-la.	Cet itinéraire a été partagé par un lien. Enregistrez-le dans votre bibliothèque pour le conserver.
+Save to Library	Guardar en la biblioteca	Desa a la biblioteca	Enregistrer dans la bibliothèque
+⇄ Reversed	⇄ Invertida	⇄ Invertida	⇄ Inversé
+Full track	Traza completa	Traça completa	Trace complète
+Simplified track	Traza simplificada	Traça simplificada	Trace simplifiée
+Route sheet (print / PDF)	Ficha de la ruta (imprimir / PDF)	Fitxa de la ruta (imprimir / PDF)	Fiche de l'itinéraire (imprimer / PDF)
+Share	Compartir	Comparteix	Partager
+Unit:	Unidad:	Unitat:	Unité :
+Distance	Distancia	Distància	Distance
+Duration	Duración	Durada	Durée
+edit	editar	edita	modifier
+Total gain	Desnivel positivo	Desnivell positiu	Dénivelé positif
+Elev. range	Rango de altitud	Rang d'altitud	Écart d'altitude
+Max elevation	Altitud máxima	Altitud màxima	Altitude max.
+Min elevation	Altitud mínima	Altitud mínima	Altitude min.
+Gradient	Pendiente	Pendent	Pente
+Avg speed	Velocidad media	Velocitat mitjana	Vitesse moyenne
+Author	Autor	Autor	Auteur
+⚡ Custom pace active	⚡ Ritmo personalizado activo	⚡ Ritme personalitzat actiu	⚡ Allure personnalisée active
+✓ Override values	✓ Sobrescribir valores	✓ Sobreescriu els valors	✓ Remplacer les valeurs
+↺ Reset to GPX values	↺ Restablecer los valores del GPX	↺ Restableix els valors del GPX	↺ Revenir aux valeurs du GPX
+Elevation Profile	Perfil altimétrico	Perfil altimètric	Profil altimétrique
+Elevation	Altitud	Altitud	Altitude
+Section	Tramo	Tram	Section
+Avg Gradient	Pendiente media	Pendent mitjà	Pente moyenne
+Elev. Range	Rango de altitud	Rang d'altitud	Écart d'altitude
+7-Day Forecast	Previsión a 7 días	Previsió a 7 dies	Prévisions à 7 jours
+Good	Buen día	Bon dia	Favorable
+Neutral	Neutro	Neutre	Neutre
+Avoid	Evitar	Evitar	À éviter
+Always use your own judgement before going out. Colour highlights are indicative only — check the full forecast and make your own decision.	Usa siempre tu propio criterio antes de salir. Los colores son solo orientativos: consulta la previsión completa y decide por ti mismo.	Fes servir sempre el teu propi criteri abans de sortir. Els colors només són orientatius: consulta la previsió completa i decideix tu mateix.	Faites toujours preuve de jugement avant de partir. Les couleurs sont indicatives : consultez les prévisions complètes et décidez par vous-même.
+Route details	Detalles de la ruta	Detalls de la ruta	Détails de l'itinéraire
+From OpenStreetMap and the Open-Meteo flood model. Mapped data can be incomplete or out of date, and it is not live: check local sources for closures and conditions.	Datos de OpenStreetMap y del modelo de crecidas de Open-Meteo. Los datos cartografiados pueden estar incompletos o desactualizados, y no son en tiempo real: consulta fuentes locales sobre cierres y condiciones.	Dades d'OpenStreetMap i del model de crescudes d'Open-Meteo. Les dades cartografiades poden ser incompletes o no estar al dia, i no són en temps real: consulta fonts locals sobre tancaments i condicions.	Données OpenStreetMap et du modèle de crues Open-Meteo. Les données cartographiées peuvent être incomplètes ou obsolètes, et ne sont pas en temps réel : consultez les sources locales pour les fermetures et les conditions.
+Getting there by public transport	Cómo llegar en transporte público	Com arribar-hi en transport públic	S'y rendre en transports en commun
+To the start, from	Hasta el inicio, desde	Fins a l'inici, des de	Jusqu'au départ, depuis
+Back from the end, to	Vuelta desde el final, hasta	Tornada des del final, fins a	Retour depuis l'arrivée, vers
+Leave at	Salir a las	Sortida a les	Départ à
+Arrive by	Llegar antes de las	Arribada abans de les	Arrivée avant
+Find connections	Buscar conexiones	Cerca connexions	Rechercher des trajets
+Snap to path	Ajustar al camino	Ajusta al camí	Suivre les chemins
+Draw	Dibujar	Dibuixa	Dessiner
+Hiking	Senderismo	Excursionisme	Randonnée
+Walking	Caminar	Caminar	Marche
+Cycling	Ciclismo	Ciclisme	Vélo
+Mountain bike	BTT	BTT	VTT
+Undo	Deshacer	Desfés	Annuler
+Redo	Rehacer	Refés	Rétablir
+Dismiss	Descartar	Descarta	Abandonner
+Save track	Guardar traza	Desa la traça	Enregistrer la trace
+GitHub Token Required	Se necesita un token de GitHub	Cal un token de GitHub	Jeton GitHub requis
+Recipients don't need a token — anyone with the link can view the route.	Los destinatarios no necesitan token: cualquiera con el enlace puede ver la ruta.	Els destinataris no necessiten cap token: qualsevol persona amb l'enllaç pot veure la ruta.	Les destinataires n'ont pas besoin de jeton : toute personne disposant du lien peut voir l'itinéraire.
+Remember on this device (otherwise it is forgotten when you close the tab)	Recordar en este dispositivo (si no, se olvida al cerrar la pestaña)	Recorda-ho en aquest dispositiu (si no, s'oblida en tancar la pestanya)	Mémoriser sur cet appareil (sinon il est oublié à la fermeture de l'onglet)
+Create token on GitHub ↗	Crear token en GitHub ↗	Crea un token a GitHub ↗	Créer un jeton sur GitHub ↗
+Save & Share	Guardar y compartir	Desa i comparteix	Enregistrer et partager
+Your token is kept in this browser only (for this tab unless you tick Remember) and is only used to create Gists on your behalf.	Tu token se guarda solo en este navegador (solo en esta pestaña si no marcas Recordar) y solo se usa para crear Gists en tu nombre.	El teu token només es desa en aquest navegador (només en aquesta pestanya si no marques Recorda) i només s'utilitza per crear Gists en nom teu.	Votre jeton est conservé uniquement dans ce navigateur (pour cet onglet seulement, sauf si vous cochez Mémoriser) et sert uniquement à créer des Gists en votre nom.
+Share Route	Compartir ruta	Comparteix la ruta	Partager l'itinéraire
+Anyone with this link can view the route. Recipients can save it to their local library.	Cualquiera con este enlace puede ver la ruta. Los destinatarios pueden guardarla en su biblioteca local.	Qualsevol persona amb aquest enllaç pot veure la ruta. Els destinataris la poden desar a la seva biblioteca local.	Toute personne disposant de ce lien peut voir l'itinéraire et l'enregistrer dans sa bibliothèque locale.
+Copy	Copiar	Copia	Copier
+Change GitHub token	Cambiar token de GitHub	Canvia el token de GitHub	Changer le jeton GitHub
+Choose what to share	Elige qué compartir	Tria què vols compartir	Choisir ce que vous partagez
+Share full route	Compartir la ruta completa	Comparteix la ruta completa	Partager l'itinéraire complet
+Share trimmed	Compartir recortada	Comparteix la retallada	Partager la version rognée
+● New start	● Nuevo inicio	● Nou inici	● Nouveau départ
+● New end	● Nuevo final	● Nou final	● Nouvelle arrivée
+Drag the markers along the route to adjust the start and end points	Arrastra los marcadores por la ruta para ajustar el inicio y el final	Arrossega els marcadors per la ruta per ajustar l'inici i el final	Faites glisser les repères le long de l'itinéraire pour ajuster le départ et l'arrivée
+Send to my GPS app	Enviar a mi app de GPS	Envia a la meva app de GPS	Envoyer vers mon appli GPS
+Scan this QR code with your phone. It will open the GPX file and let you choose your GPS app.	Escanea este código QR con el móvil. Abrirá el archivo GPX y podrás elegir tu app de GPS.	Escaneja aquest codi QR amb el mòbil. Obrirà el fitxer GPX i podràs triar la teva app de GPS.	Scannez ce QR code avec votre téléphone : il ouvrira le fichier GPX et vous laissera choisir votre appli GPS.
+Generating…	Generando…	S'està generant…	Génération…
+Import from GitHub	Importar desde GitHub	Importa des de GitHub	Importer depuis GitHub
+Repository	Repositorio	Repositori	Dépôt
+GitHub token	Token de GitHub	Token de GitHub	Jeton GitHub
+Create token with repo scope ↗	Crear token con permiso repo ↗	Crea un token amb permís repo ↗	Créer un jeton avec la portée repo ↗
+Import	Importar	Importa	Importer
+GitHub Backup Settings	Copia de seguridad en GitHub	Còpia de seguretat a GitHub	Sauvegarde sur GitHub
+Remember on this device — required for automatic backups to keep running after you close the tab	Recordar en este dispositivo: necesario para que las copias automáticas sigan funcionando al cerrar la pestaña	Recorda-ho en aquest dispositiu: cal perquè les còpies automàtiques continuïn en tancar la pestanya	Mémoriser sur cet appareil : nécessaire pour que les sauvegardes automatiques continuent après la fermeture de l'onglet
+Create token with repo + gist scopes ↗	Crear token con permisos repo + gist ↗	Crea un token amb permisos repo + gist ↗	Créer un jeton avec les portées repo + gist ↗
+Save	Guardar	Desa	Enregistrer
+The repository must already exist. Make it private to keep your routes confidential. Your token is stored only in this browser.	El repositorio ya debe existir. Hazlo privado para que tus rutas sean confidenciales. Tu token se guarda solo en este navegador.	El repositori ja ha d'existir. Fes-lo privat perquè les teves rutes siguin confidencials. El teu token només es desa en aquest navegador.	Le dépôt doit déjà exister. Rendez-le privé pour garder vos itinéraires confidentiels. Votre jeton est conservé uniquement dans ce navigateur.
+Privacy Zones	Zonas privadas	Zones privades	Zones privées
+Track points within each zone's radius are removed when sharing a route. Add as many zones as you need.	Al compartir una ruta se eliminan los puntos de la traza dentro del radio de cada zona. Añade tantas zonas como necesites.	En compartir una ruta s'eliminen els punts de la traça dins del radi de cada zona. Afegeix tantes zones com necessitis.	Les points de la trace situés dans le rayon de chaque zone sont supprimés lors du partage. Ajoutez autant de zones que nécessaire.
+Add a zone	Añadir una zona	Afegeix una zona	Ajouter une zone
+Search	Buscar	Cerca	Rechercher
+Pick on map	Elegir en el mapa	Tria al mapa	Choisir sur la carte
+Use my location	Usar mi ubicación	Fes servir la meva ubicació	Utiliser ma position
+Radius	Radio	Radi	Rayon
+Add zone	Añadir zona	Afegeix la zona	Ajouter la zone
+Zone locations are stored only in this browser and never sent anywhere.	Las ubicaciones de las zonas se guardan solo en este navegador y nunca se envían a ningún sitio.	Les ubicacions de les zones només es desen en aquest navegador i no s'envien enlloc.	Les emplacements des zones sont conservés uniquement dans ce navigateur et ne sont jamais envoyés.
+Click anywhere on the map to place a zone	Haz clic en cualquier punto del mapa para colocar una zona	Fes clic a qualsevol punt del mapa per col·locar una zona	Cliquez n'importe où sur la carte pour placer une zone
+Go	Ir	Ves-hi	Aller
+Confirm	Confirmar	Confirma	Confirmer
+Pins are saved in this browser and shown on the map regardless of which route is open.	Los marcadores se guardan en este navegador y se muestran en el mapa sea cual sea la ruta abierta.	Els marcadors es desen en aquest navegador i es mostren al mapa sigui quina sigui la ruta oberta.	Les repères sont enregistrés dans ce navigateur et affichés sur la carte, quel que soit l'itinéraire ouvert.
+Add a place	Añadir un lugar	Afegeix un lloc	Ajouter un lieu
+📍 Click on map	📍 Clic en el mapa	📍 Clic al mapa	📍 Cliquer sur la carte
+Save place	Guardar lugar	Desa el lloc	Enregistrer le lieu
+Custom categories	Categorías personalizadas	Categories personalitzades	Catégories personnalisées
+Add category	Añadir categoría	Afegeix una categoria	Ajouter une catégorie
+Places and categories are stored only in this browser (and included in your library backup/export).	Los lugares y las categorías se guardan solo en este navegador (y se incluyen en la copia de seguridad o exportación de tu biblioteca).	Els llocs i les categories només es desen en aquest navegador (i s'inclouen a la còpia de seguretat o l'exportació de la teva biblioteca).	Les lieux et catégories sont conservés uniquement dans ce navigateur (et inclus dans la sauvegarde ou l'export de votre bibliothèque).
+Waypoints	Puntos de paso	Punts de pas	Points de passage
+Key points on this route — parking, rappel stations, huts, etc.	Puntos clave de esta ruta: aparcamiento, reuniones de rápel, refugios, etc.	Punts clau d'aquesta ruta: aparcament, reunions de ràpel, refugis, etc.	Points clés de cet itinéraire : parking, relais de rappel, refuges, etc.
+Save waypoint	Guardar punto de paso	Desa el punt de pas	Enregistrer le point de passage
+Logbook	Diario	Diari	Carnet de sorties
+Save this route to your library to keep a logbook.	Guarda esta ruta en tu biblioteca para llevar un diario.	Desa aquesta ruta a la teva biblioteca per portar-ne un diari.	Enregistrez cet itinéraire dans votre bibliothèque pour tenir un carnet.
+All	Todas	Totes	Toutes
+Done	Hecha	Feta	Faite
+Planned	Planificada	Planificada	Prévue
+Want to do	Pendiente	Pendent	À faire
+Add entry	Añadir entrada	Afegeix una entrada	Ajouter une entrée
+Calendar	Calendario	Calendari	Calendrier
+Today	Hoy	Avui	Aujourd'hui
+Stats Dashboard	Estadísticas	Estadístiques	Statistiques
+Based on logbook entries labeled “Done”.	Basado en las entradas del diario marcadas como «Hecha».	Basat en les entrades del diari marcades com a «Feta».	Basé sur les entrées du carnet marquées « Faite ».
+Month	Mes	Mes	Mois
+Year	Año	Any	Année
+＋ Track other activities	＋ Registrar otras actividades	＋ Registra altres activitats	＋ Enregistrer d'autres activités
+Activity breakdown	Desglose por actividad	Desglossament per activitat	Répartition par activité
+Activity over time	Actividad a lo largo del tiempo	Activitat al llarg del temps	Activité dans le temps
+Top 10 most repeated routes	Las 10 rutas más repetidas	Les 10 rutes més repetides	Les 10 itinéraires les plus répétés
+Progress over time	Progreso a lo largo del tiempo	Progrés al llarg del temps	Progression dans le temps
+No completed attempts with a recorded duration yet.	Todavía no hay salidas completadas con una duración registrada.	Encara no hi ha sortides completades amb una durada registrada.	Aucune sortie terminée avec une durée enregistrée pour l'instant.
+Track other activities	Registrar otras actividades	Registra altres activitats	Enregistrer d'autres activités
+For activities without a saved route — a ski day, a ride tracked elsewhere. Counted in your stats, never shown as a route.	Para actividades sin ruta guardada: un día de esquí, una salida registrada en otro sitio. Cuentan en tus estadísticas, pero nunca se muestran como ruta.	Per a activitats sense ruta desada: un dia d'esquí, una sortida registrada en un altre lloc. Compten a les teves estadístiques, però no es mostren mai com a ruta.	Pour les activités sans itinéraire enregistré : une journée de ski, une sortie enregistrée ailleurs. Comptées dans vos statistiques, jamais affichées comme itinéraire.
+Add activity	Añadir actividad	Afegeix l'activitat	Ajouter l'activité
+Did you do this route?	¿Hiciste esta ruta?	Vas fer aquesta ruta?	Avez-vous fait cet itinéraire ?
+Yes, I did it	Sí, la hice	Sí, la vaig fer	Oui, je l'ai fait
+No, remove it	No, elimínala	No, elimina-la	Non, la supprimer
+Ask me later	Pregúntame más tarde	Pregunta-m'ho més tard	Me demander plus tard
+How long did it take you?	¿Cuánto tardaste?	Quant hi vas trigar?	Combien de temps cela vous a-t-il pris ?
+Mark as Done	Marcar como hecha	Marca com a feta	Marquer comme faite
+Back	Atrás	Enrere	Retour
+Loading route…	Cargando la ruta…	S'està carregant la ruta…	Chargement de l'itinéraire…
+Loading…	Cargando…	S'està carregant…	Chargement…
+Open GPX file	Abrir archivo GPX	Obre el fitxer GPX	Ouvrir le fichier GPX
+Collapse sidebar	Contraer la barra lateral	Replega la barra lateral	Réduire le panneau latéral
+Toggle sidebar	Mostrar u ocultar la barra lateral	Mostra o amaga la barra lateral	Afficher ou masquer le panneau latéral
+Toggle dark mode	Cambiar al modo oscuro o claro	Canvia entre el mode fosc i el clar	Basculer entre mode sombre et clair
+View source on GitHub	Ver el código en GitHub	Mostra el codi a GitHub	Voir le code source sur GitHub
+Search routes… e.g. >20km <3% <1h	Buscar rutas… p. ej. >20km <3% <1h	Cerca rutes… p. ex. >20km <3% <1h	Rechercher… ex. >20km <3% <1h
+Combine text search with range filters: >20km, <50mi, >1200m, <500ft, >3%<6%, <1h, >10km/h	Combina la búsqueda de texto con filtros de rango: >20km, <50mi, >1200m, <500ft, >3%<6%, <1h, >10km/h	Combina la cerca de text amb filtres de rang: >20km, <50mi, >1200m, <500ft, >3%<6%, <1h, >10km/h	Combinez la recherche texte avec des filtres : >20km, <50mi, >1200m, <500ft, >3%<6%, <1h, >10km/h
+Show all routes on map	Mostrar todas las rutas en el mapa	Mostra totes les rutes al mapa	Afficher tous les itinéraires sur la carte
+Sort routes	Ordenar rutas	Ordena les rutes	Trier les itinéraires
+Library actions	Acciones de la biblioteca	Accions de la biblioteca	Actions de la bibliothèque
+Saved route sets	Conjuntos de rutas guardados	Conjunts de rutes desats	Sélections d'itinéraires enregistrées
+Save ticked routes as a set	Guardar las rutas marcadas como conjunto	Desa les rutes marcades com a conjunt	Enregistrer les itinéraires cochés comme sélection
+Manage sets	Gestionar conjuntos	Gestiona els conjunts	Gérer les sélections
+Delete the selected set	Eliminar el conjunto seleccionado	Elimina el conjunt seleccionat	Supprimer la sélection choisie
+Show on map	Mostrar en el mapa	Mostra al mapa	Afficher sur la carte
+Download GPX	Descargar GPX	Baixa el GPX	Télécharger le GPX
+Upload GPX files (temporary — cleared on refresh)	Subir archivos GPX (temporal: se borran al recargar)	Puja fitxers GPX (temporal: s'esborren en recarregar)	Importer des fichiers GPX (temporaire : effacés au rechargement)
+Drag to resize · Double-click to reset	Arrastra para cambiar el tamaño · Doble clic para restablecer	Arrossega per canviar la mida · Doble clic per restablir	Faire glisser pour redimensionner · Double-clic pour réinitialiser
+Open routes library	Abrir la biblioteca de rutas	Obre la biblioteca de rutes	Ouvrir la bibliothèque d'itinéraires
+Map tools	Herramientas del mapa	Eines del mapa	Outils de la carte
+Search a place…	Buscar un lugar…	Cerca un lloc…	Rechercher un lieu…
+Search a place	Buscar un lugar	Cerca un lloc	Rechercher un lieu
+Hide sea conditions	Ocultar el estado del mar	Amaga l'estat del mar	Masquer l'état de la mer
+Zoom in	Acercar	Apropa	Zoom avant
+Zoom out	Alejar	Allunya	Zoom arrière
+My location	Mi ubicación	La meva ubicació	Ma position
+Change map layer	Cambiar la capa del mapa	Canvia la capa del mapa	Changer de fond de carte
+Query location on click	Consultar un punto al hacer clic	Consulta un punt en fer clic	Interroger un point au clic
+Show ski resort pistes for this area	Mostrar las pistas de esquí de esta zona	Mostra les pistes d'esquí d'aquesta zona	Afficher les pistes de ski de cette zone
+Show sea conditions near the map centre	Mostrar el estado del mar cerca del centro del mapa	Mostra l'estat del mar a prop del centre del mapa	Afficher l'état de la mer près du centre de la carte
+3D route view	Vista 3D de la ruta	Vista 3D de la ruta	Vue 3D de l'itinéraire
+Drag to resize · Double-click to fit all content	Arrastra para cambiar el tamaño · Doble clic para ver todo el contenido	Arrossega per canviar la mida · Doble clic per veure tot el contingut	Faire glisser pour redimensionner · Double-clic pour tout afficher
+Toggle route details	Mostrar u ocultar los detalles de la ruta	Mostra o amaga els detalls de la ruta	Afficher ou masquer les détails de l'itinéraire
+Edit route name	Editar el nombre de la ruta	Edita el nom de la ruta	Modifier le nom de l'itinéraire
+This route's direction has been reversed from its original recording	El sentido de esta ruta se ha invertido respecto a la grabación original	El sentit d'aquesta ruta s'ha invertit respecte de l'enregistrament original	Le sens de cet itinéraire a été inversé par rapport à l'enregistrement d'origine
+Route info: steepness, road surface and road type	Información de la ruta: pendientes, firme y tipo de vía	Informació de la ruta: pendents, ferm i tipus de via	Infos itinéraire : pentes, revêtement et type de voie
+Route info	Información de la ruta	Informació de la ruta	Infos itinéraire
+Edit start/end points	Editar el inicio y el final	Edita l'inici i el final	Modifier le départ et l'arrivée
+Reverse route direction	Invertir el sentido de la ruta	Inverteix el sentit de la ruta	Inverser le sens de l'itinéraire
+Download	Descargar	Baixa	Télécharger
+Metric (km, m, km/h)	Métrico (km, m, km/h)	Mètric (km, m, km/h)	Métrique (km, m, km/h)
+Imperial (mi, ft, mph)	Imperial (mi, ft, mph)	Imperial (mi, ft, mph)	Impérial (mi, ft, mph)
+Edit description	Editar la descripción	Edita la descripció	Modifier la description
+Click to set a custom pace	Haz clic para fijar un ritmo personalizado	Fes clic per fixar un ritme personalitzat	Cliquez pour définir une allure personnalisée
+Click to edit author	Haz clic para editar el autor	Fes clic per editar l'autor	Cliquez pour modifier l'auteur
+Show or hide route information	Mostrar u ocultar información de la ruta	Mostra o amaga informació de la ruta	Afficher ou masquer les informations de l'itinéraire
+Mountain conditions (freezing level, storms, avalanche, daylight…)	Condiciones de montaña (isoterma, tormentas, aludes, horas de luz…)	Condicions de muntanya (isoterma, tempestes, allaus, hores de llum…)	Conditions en montagne (isotherme, orages, avalanches, durée du jour…)
+Mountain conditions	Condiciones de montaña	Condicions de muntanya	Conditions en montagne
+Air quality and pollen (pollen: Europe only, about 3 days ahead)	Calidad del aire y polen (polen: solo Europa, unos 3 días vista)	Qualitat de l'aire i pol·len (pol·len: només Europa, uns 3 dies vista)	Qualité de l'air et pollen (pollen : Europe uniquement, environ 3 jours)
+Air quality and pollen	Calidad del aire y polen	Qualitat de l'aire i pol·len	Qualité de l'air et pollen
+Terrain: what the route is made of	Terreno: de qué está hecha la ruta	Terreny: de què està feta la ruta	Terrain : de quoi est fait l'itinéraire
+Terrain	Terreno	Terreny	Terrain
+Water, huts and summits on the map	Agua, refugios y cimas en el mapa	Aigua, refugis i cims al mapa	Eau, refuges et sommets sur la carte
+Water crossings and river flow	Vadeos y caudal de los ríos	Guals i cabal dels rius	Passages à gué et débit des rivières
+Water crossings	Vadeos	Guals	Passages à gué
+Access and seasonal restrictions	Restricciones de acceso y de temporada	Restriccions d'accés i de temporada	Restrictions d'accès et saisonnières
+Access restrictions	Restricciones de acceso	Restriccions d'accés	Restrictions d'accès
+Public transport	Transporte público	Transport públic	Transports en commun
+Direction	Sentido	Sentit	Sens
+Town, station or address	Población, estación o dirección	Població, estació o adreça	Ville, gare ou adresse
+Place	Lugar	Lloc	Lieu
+Time mode	Tipo de hora	Tipus d'hora	Type d'horaire
+Date and time	Fecha y hora	Data i hora	Date et heure
+Routing profile	Perfil de ruta	Perfil de ruta	Profil d'itinéraire
+Close	Cerrar	Tanca	Fermer
+Search address…	Buscar dirección…	Cerca una adreça…	Rechercher une adresse…
+Label (optional) — e.g. Home, Mum's house	Etiqueta (opcional): p. ej. Casa, casa de mi madre	Etiqueta (opcional): p. ex. Casa, casa de la mare	Libellé (facultatif) : ex. Maison, chez maman
+Click to type a value	Haz clic para escribir un valor	Fes clic per escriure un valor	Cliquez pour saisir une valeur
+Search address to relocate…	Buscar una dirección para reubicar…	Cerca una adreça per reubicar…	Rechercher une adresse pour déplacer…
+Name (e.g. Fuente del Roble)	Nombre (p. ej. Fuente del Roble)	Nom (p. ex. Font del Roure)	Nom (ex. Fontaine du Chêne)
+Notes (optional)	Notas (opcional)	Notes (opcional)	Notes (facultatif)
+Category name	Nombre de la categoría	Nom de la categoria	Nom de la catégorie
+Name (e.g. R3 16m)	Nombre (p. ej. R3 16m)	Nom (p. ex. R3 16m)	Nom (ex. R3 16m)
+Duration e.g. 3:24	Duración, p. ej. 3:24	Durada, p. ex. 3:24	Durée, ex. 3:24
+How long the activity actually took you — e.g. 3:24, 3h24m, or 204 (minutes). Separate from the track's own timing.	Cuánto tardaste realmente: p. ej. 3:24, 3h24m o 204 (minutos). Independiente de los tiempos de la traza.	Quant hi vas trigar realment: p. ex. 3:24, 3h24m o 204 (minuts). Independent dels temps de la traça.	Le temps réellement mis : ex. 3:24, 3h24m ou 204 (minutes). Indépendant des temps de la trace.
+e.g. Better for summer, start 10AM–12PM to avoid the heat	p. ej. Mejor en verano; salir entre las 10 y las 12 para evitar el calor	p. ex. Millor a l'estiu; sortir entre les 10 i les 12 per evitar la calor	ex. Mieux en été ; partir entre 10 h et 12 h pour éviter la chaleur
+Previous month	Mes anterior	Mes anterior	Mois précédent
+Next month	Mes siguiente	Mes següent	Mois suivant
+Previous	Anterior	Anterior	Précédent
+Next	Siguiente	Següent	Suivant
+How long the activity took you — e.g. 3:24, 3h24m, or 204 (minutes).	Cuánto tardaste: p. ej. 3:24, 3h24m o 204 (minutos).	Quant hi vas trigar: p. ex. 3:24, 3h24m o 204 (minuts).	Le temps mis : ex. 3:24, 3h24m ou 204 (minutes).
+How long the activity actually took you — e.g. 3:24, 3h24m, or 204 (minutes).	Cuánto tardaste realmente: p. ej. 3:24, 3h24m o 204 (minutos).	Quant hi vas trigar realment: p. ex. 3:24, 3h24m o 204 (minuts).	Le temps réellement mis : ex. 3:24, 3h24m ou 204 (minutes).
+Distance (km)	Distancia (km)	Distància (km)	Distance (km)
+Elevation gain (m)	Desnivel positivo (m)	Desnivell positiu (m)	Dénivelé positif (m)
+Timetables from <a href="https://transitous.org" target="_blank" rel="noopener noreferrer">Transitous</a>, a community-run open trip planner. Coverage and accuracy vary by region: confirm with the operator before you travel. Includes up to an hour's walk between the stop and the route.	Horarios de <a href="https://transitous.org" target="_blank" rel="noopener noreferrer">Transitous</a>, un planificador de viajes abierto y comunitario. La cobertura y la precisión varían según la zona: confírmalo con el operador antes de viajar. Incluye hasta una hora a pie entre la parada y la ruta.	Horaris de <a href="https://transitous.org" target="_blank" rel="noopener noreferrer">Transitous</a>, un planificador de viatges obert i comunitari. La cobertura i la precisió varien segons la zona: confirma-ho amb l'operador abans de viatjar. Inclou fins a una hora a peu entre la parada i la ruta.	Horaires de <a href="https://transitous.org" target="_blank" rel="noopener noreferrer">Transitous</a>, un calculateur d'itinéraires ouvert et communautaire. La couverture et la précision varient selon la région : vérifiez auprès de l'exploitant avant de partir. Inclut jusqu'à une heure de marche entre l'arrêt et l'itinéraire.
+To share routes you need a GitHub Personal Access Token (PAT) with the <code>gist</code> scope. It is stored only in <em>this browser</em> and is never sent anywhere except GitHub.	Para compartir rutas necesitas un token de acceso personal (PAT) de GitHub con el permiso <code>gist</code>. Se guarda solo en <em>este navegador</em> y nunca se envía a ningún sitio salvo a GitHub.	Per compartir rutes necessites un token d'accés personal (PAT) de GitHub amb el permís <code>gist</code>. Només es desa en <em>aquest navegador</em> i no s'envia enlloc excepte a GitHub.	Pour partager des itinéraires, il vous faut un jeton d'accès personnel (PAT) GitHub avec la portée <code>gist</code>. Il est conservé uniquement dans <em>ce navigateur</em> et n'est envoyé qu'à GitHub.
+Fetch <code>gpx-library.json</code> from a GitHub repository. The repo must contain a file exported from this app.	Descarga <code>gpx-library.json</code> de un repositorio de GitHub. El repositorio debe contener un archivo exportado desde esta app.	Baixa <code>gpx-library.json</code> d'un repositori de GitHub. El repositori ha de contenir un fitxer exportat des d'aquesta app.	Récupère <code>gpx-library.json</code> depuis un dépôt GitHub. Le dépôt doit contenir un fichier exporté depuis cette appli.
+Your library will be automatically saved as <code>gpx-library.json</code> in a private GitHub repository, 30 seconds after any change.	Tu biblioteca se guardará automáticamente como <code>gpx-library.json</code> en un repositorio privado de GitHub, 30 segundos después de cada cambio.	La teva biblioteca es desarà automàticament com a <code>gpx-library.json</code> en un repositori privat de GitHub, 30 segons després de cada canvi.	Votre bibliothèque sera enregistrée automatiquement sous <code>gpx-library.json</code> dans un dépôt GitHub privé, 30 secondes après chaque modification.
+Your token needs the <code>repo</code> scope (in addition to <code>gist</code> for sharing). Leave the field empty to disable backup.	Tu token necesita el permiso <code>repo</code> (además de <code>gist</code> para compartir). Deja el campo vacío para desactivar la copia de seguridad.	El teu token necessita el permís <code>repo</code> (a més de <code>gist</code> per compartir). Deixa el camp buit per desactivar la còpia de seguretat.	Votre jeton a besoin de la portée <code>repo</code> (en plus de <code>gist</code> pour le partage). Laissez le champ vide pour désactiver la sauvegarde.
+Water on the map	Agua en el mapa	Aigua al mapa	Eau sur la carte
+Huts and shelters on the map	Refugios y abrigos en el mapa	Refugis i aixoplucs al mapa	Refuges et abris sur la carte
