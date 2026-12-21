@@ -14,9 +14,18 @@ ctx.test = (name, fn) => {
 vm.createContext(ctx);
 const load = f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f });
 // `const` globals in vm scripts aren't properties of ctx, so re-export them explicitly
-vm.runInContext(fs.readFileSync(path.join(root, 'js/util.js'), 'utf8') + '\n' +
+vm.runInContext(fs.readFileSync(path.join(root, 'js/i18n.js'), 'utf8') + '\n' +
+                fs.readFileSync(path.join(root, 'js/util.js'), 'utf8') + '\n' +
                 fs.readFileSync(path.join(root, 'js/gpxParser.js'), 'utf8') + '\n' +
                 fs.readFileSync(path.join(root, 'js/gpxEdit.js'), 'utf8') + '\n' +
+                fs.readFileSync(path.join(root, 'js/routeInfo.js'), 'utf8') + '\n' +
+                fs.readFileSync(path.join(root, 'js/terrain.js'), 'utf8') + '\n' +
+                fs.readFileSync(path.join(root, 'js/huts.js'), 'utf8') + '\n' +
+                fs.readFileSync(path.join(root, 'js/trackCreator.js'), 'utf8') + '\n' +
+                fs.readFileSync(path.join(root, 'js/mountainWeather.js'), 'utf8') + '\n' +
+                fs.readFileSync(path.join(root, 'js/airSea.js'), 'utf8') + '\n' +
+                fs.readFileSync(path.join(root, 'js/avalanche.js'), 'utf8') + '\n' +
+                fs.readFileSync(path.join(root, 'js/transit.js'), 'utf8') + '\n' +
                 fs.readFileSync(path.join(__dirname, 'cases.js'), 'utf8'), ctx, { filename: 'tests' });
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);

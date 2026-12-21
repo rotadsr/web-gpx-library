@@ -178,6 +178,37 @@ const MapManager = (() => {
     },
   ];
 
+  // Transparent overlays drawn on top of whichever basemap is active: official
+  // waymarked routes (GR/PR hiking trails, cycle and MTB routes) from Waymarked Trails.
+  const WMT_ATTR = '&copy; <a href="https://waymarkedtrails.org">waymarkedtrails.org</a> '
+    + '(<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>), '
+    + '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+  const TRAIL_OVERLAYS = [
+    { id: 'wmt-hiking',  label: 'Marked hiking trails', url: 'https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png' },
+    { id: 'wmt-cycling', label: 'Cycle routes',         url: 'https://tile.waymarkedtrails.org/cycling/{z}/{x}/{y}.png' },
+    { id: 'wmt-mtb',     label: 'MTB routes',           url: 'https://tile.waymarkedtrails.org/mtb/{z}/{x}/{y}.png' },
+  ];
+  const trailOverlayLayers = new Map(); // id → active L.TileLayer
+
+  function getTrailOverlays() {
+    return TRAIL_OVERLAYS.map(o => ({ id: o.id, label: o.label, active: trailOverlayLayers.has(o.id) }));
+  }
+
+  function setTrailOverlay(id, on) {
+    ensureMap();
+    const def = TRAIL_OVERLAYS.find(o => o.id === id);
+    if (!def) return;
+    if (on && !trailOverlayLayers.has(id)) {
+      // zIndex above the basemap tiles; routes and markers live in higher panes, so they stay on top.
+      const layer = L.tileLayer(def.url, { maxZoom: 19, maxNativeZoom: 18, opacity: 0.85, zIndex: 50, attribution: WMT_ATTR });
+      layer.addTo(map);
+      trailOverlayLayers.set(id, layer);
+    } else if (!on && trailOverlayLayers.has(id)) {
+      trailOverlayLayers.get(id).remove();
+      trailOverlayLayers.delete(id);
+    }
+  }
+
   // ── Initialisation (lazy — called on first showRoute) ───────────────────────
 
   // Builds the raw Leaflet tile layer(s) for a LAYERS entry, including its
@@ -254,7 +285,7 @@ const MapManager = (() => {
         interactive: false,
       }).addTo(map);
       const label = zone.alias || (zone.name ? zone.name.split(',')[0] : null);
-      if (label) circle.bindTooltip(label, { sticky: true, className: 'privacy-zone-tip' });
+      if (label) circle.bindTooltip(Util.escapeHtml(label), { sticky: true, className: 'privacy-zone-tip' });
       privacyZoneLayers.push(circle);
     }
   }
@@ -293,7 +324,7 @@ const MapManager = (() => {
       const marker = L.marker([place.lat, place.lon], {
         icon: L.divIcon({
           className: 'place-marker-icon',
-          html: `<span class="place-marker-emoji">${emoji}</span>`,
+          html: `<span class="place-marker-emoji">${Util.escapeHtml(emoji)}</span>`,
           iconSize: [26, 26],
           iconAnchor: [13, 13],
         }),
@@ -424,7 +455,61 @@ const MapManager = (() => {
 
   function getMapContainerParent() { ensureMap(); return map.getContainer().parentElement; }
 
+  // ── Terrain overlay (route coloured by surface) ──────────────────────────────
+
+  let terrainLayer = null;
+  let terrainFocusMarker = null;
+
+  /** lines: [{ latlngs, color, label }] drawn over the route track. */
+  function showTerrainOverlay(lines) {
+    ensureMap();
+    clearTerrainOverlay();
+    terrainLayer = L.layerGroup(lines.map(l =>
+      L.polyline(l.latlngs, { color: l.color, weight: 6, opacity: 0.95 })
+        .bindTooltip(Util.escapeHtml(l.label), { sticky: true })
+    )).addTo(map);
+  }
+
+  // Points along the route as emoji markers, one layer per kind ('water' 🚰, 'huts' ⛺️,
+  // 'summits' ⛰). items: [{ lat, lon, icon, text (tooltip), popupHtml? (click card) }].
+  const poiLayers = {};
+  function setPoiLayer(key, items) {
+    ensureMap();
+    clearPoiLayer(key);
+    if (!items || !items.length) return;
+    poiLayers[key] = L.layerGroup(items.map(it => {
+      const m = L.marker([it.lat, it.lon], {
+        icon: L.divIcon({ className: 'poi-marker-icon poi-' + key, html: `<span>${Util.escapeHtml(it.icon)}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] }),
+        zIndexOffset: key === 'huts' ? 300 : 250, keyboard: !!it.popupHtml,
+      }).bindTooltip(Util.escapeHtml(it.text), { direction: 'top', offset: [0, -10] });
+      if (it.popupHtml) m.bindPopup(it.popupHtml, { maxWidth: 300, className: 'hut-popup' }); // built from escaped values by app.js
+      return m;
+    })).addTo(map);
+  }
+  function clearPoiLayer(key) {
+    if (poiLayers[key]) { poiLayers[key].remove(); delete poiLayers[key]; }
+  }
+  function clearPoiMarkers() { Object.keys(poiLayers).forEach(clearPoiLayer); }
+  // Older single-layer call (kept for callers that just want "the" markers).
+  function showPoiMarkers(items) { setPoiLayer('water', items); }
+
+  function clearTerrainOverlay() {
+    if (terrainLayer) { terrainLayer.remove(); terrainLayer = null; }
+    if (terrainFocusMarker) { terrainFocusMarker.remove(); terrainFocusMarker = null; }
+  }
+
+  /** Pans to a point from the terrain panel (a crossing or restriction) and marks it. */
+  function focusTerrainPoint(lat, lon, label) {
+    ensureMap();
+    if (terrainFocusMarker) terrainFocusMarker.remove();
+    terrainFocusMarker = L.circleMarker([lat, lon], { radius: 8, color: '#0ea5e9', fillColor: '#0ea5e9', fillOpacity: 0.5, weight: 2 })
+      .addTo(map).bindTooltip(Util.escapeHtml(label), { permanent: true, direction: 'top' });
+    map.flyTo([lat, lon], Math.max(map.getZoom(), 15), { duration: 0.8 });
+  }
+
   function clearRoute() {
+    clearTerrainOverlay();
+    clearPoiMarkers();
     clearMultiRoutes();
     [trackLine, startMarker, endMarker, hoverMarker].forEach(m => { if (m) m.remove(); });
     trackLine = startMarker = endMarker = hoverMarker = null;
@@ -497,7 +582,11 @@ const MapManager = (() => {
     ensureMap();
     if (onStart) onStart();
 
-    map.once('locationfound', e => {
+    // Only one of found/error fires per locate, so remove both handlers when either
+    // does; otherwise the unused one piles up and fires on a later locate.
+    const onFound = e => {
+      map.off('locationfound', onFound);
+      map.off('locationerror', onError);
       // Remove previous location layer
       if (locationCircle) locationCircle.remove();
       if (locationMarker) locationMarker.remove();
@@ -515,11 +604,16 @@ const MapManager = (() => {
 
       map.flyTo(e.latlng, Math.max(map.getZoom(), 14), { animate: true, duration: 1.2 });
       if (onDone) onDone();
-    });
-
-    map.once('locationerror', e => {
+    };
+    const onError = e => {
+      map.off('locationfound', onFound);
+      map.off('locationerror', onError);
       if (onFail) onFail(e.message);
-    });
+    };
+    // Plain on/off (not once): Leaflet's once() adds a hidden helper listener that
+    // off(type, fn) can't remove.
+    map.on('locationfound', onFound);
+    map.on('locationerror', onError);
 
     map.locate({ setView: false });
   }
@@ -568,11 +662,11 @@ const MapManager = (() => {
       const addr = d.address || {};
       const rows = [
         ['📍', `<code>${coordText}</code>`],
-        addr.road       && ['🛣️', addr.road],
-        addr.suburb     && ['🏘️', addr.suburb],
-        (addr.city || addr.town || addr.village) && ['🏙️', addr.city || addr.town || addr.village],
-        (addr.state || addr.county) && ['📌', addr.state || addr.county],
-        addr.country    && ['🌍', addr.country],
+        addr.road       && ['🛣️', Util.escapeHtml(addr.road)],
+        addr.suburb     && ['🏘️', Util.escapeHtml(addr.suburb)],
+        (addr.city || addr.town || addr.village) && ['🏙️', Util.escapeHtml(addr.city || addr.town || addr.village)],
+        (addr.state || addr.county) && ['📌', Util.escapeHtml(addr.state || addr.county)],
+        addr.country    && ['🌍', Util.escapeHtml(addr.country)],
       ].filter(Boolean);
 
       queryPopup.setContent(
@@ -886,6 +980,47 @@ const MapManager = (() => {
     });
   }
 
+  // ── Print map (route sheet) ──────────────────────────────────────────────────
+  // A separate, non-interactive Leaflet map in the print sheet. Resolves once the
+  // tiles have loaded (or after maxWaitMs, so a slow tile server can't block printing).
+  let printMap = null;
+  function renderPrintMap(container, { points, waypoints = [], pois = [] }, maxWaitMs = 8000) {
+    destroyPrintMap();
+    printMap = L.map(container, {
+      zoomControl: false, attributionControl: true, dragging: false, scrollWheelZoom: false,
+      doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false, zoomSnap: 0.25, fadeAnimation: false,
+    });
+    const def = LAYERS.find(l => l.id === 'terrain'); // OpenTopoMap: contours and paths read well on paper
+    const tiles = L.tileLayer(def.url, def.opts).addTo(printMap);
+    const latlngs = points.map(p => [p.lat, p.lon]);
+    L.polyline(latlngs, { color: '#ffffff', weight: 7, opacity: 0.9 }).addTo(printMap);
+    L.polyline(latlngs, { color: '#dc2626', weight: 4 }).addTo(printMap);
+    L.circleMarker(latlngs[0], { radius: 7, color: '#fff', weight: 2, fillColor: '#16a34a', fillOpacity: 1 }).addTo(printMap);
+    L.circleMarker(latlngs[latlngs.length - 1], { radius: 7, color: '#fff', weight: 2, fillColor: '#dc2626', fillOpacity: 1 }).addTo(printMap);
+    waypoints.forEach((w, i) => L.marker([w.lat, w.lon], {
+      icon: L.divIcon({ className: 'print-wpt-icon', html: `<span>${i + 1}</span>`, iconSize: [18, 18], iconAnchor: [9, 9] }),
+    }).addTo(printMap));
+    pois.forEach(p => L.marker([p.lat, p.lon], {
+      icon: L.divIcon({ className: 'poi-marker-icon', html: `<span>${Util.escapeHtml(p.icon)}</span>`, iconSize: [20, 20], iconAnchor: [10, 10] }),
+    }).addTo(printMap));
+    printMap.fitBounds(L.latLngBounds(latlngs), { padding: [18, 18] });
+    return new Promise(resolve => {
+      const done = () => { clearTimeout(t); resolve(); };
+      const t = setTimeout(done, maxWaitMs);
+      tiles.once('load', done);
+    });
+  }
+  function destroyPrintMap() {
+    if (printMap) { printMap.remove(); printMap = null; }
+  }
+
+  /** Calls cb after every pan/zoom; returns a function that stops it. */
+  function onViewChange(cb) {
+    ensureMap();
+    map.on('moveend', cb);
+    return () => map.off('moveend', cb);
+  }
+
   function getViewState() {
     if (!map) return { lat: 46, lng: 8, zoom: 10 };
     const c = map.getCenter();
@@ -989,7 +1124,7 @@ const MapManager = (() => {
       const name = tags.name || tags['piste:name'] || '';
       if (name) {
         const diff = tags['piste:difficulty'] ? ` (${tags['piste:difficulty']})` : '';
-        namedPistes.push({ coords, label: name + diff });
+        namedPistes.push({ coords, label: Util.escapeHtml(name + diff) });
       }
     });
 
@@ -1058,5 +1193,10 @@ const MapManager = (() => {
     updatePrivacyZones,
     setPlaceAddMode, updatePlaces, hidePlaces,
     setWaypointAddMode,
+    showTerrainOverlay, clearTerrainOverlay, focusTerrainPoint,
+    showPoiMarkers, clearPoiMarkers, setPoiLayer, clearPoiLayer,
+    onViewChange,
+    renderPrintMap, destroyPrintMap,
+    getTrailOverlays, setTrailOverlay,
   };
 })();

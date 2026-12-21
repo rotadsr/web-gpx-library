@@ -1,0 +1,286 @@
+en	es	ca	fr
+{name} — shown	{name}: visible	{name}: visible	{name} : affiché
+{name} — hidden	{name}: oculto	{name}: amagat	{name} : masqué
+Click to hide	Haz clic para ocultarlo	Fes clic per amagar-ho	Cliquez pour masquer
+Click to show	Haz clic para mostrarlo	Fes clic per mostrar-ho	Cliquez pour afficher
+{n} on this route	{n} en esta ruta||{n} en esta ruta	{n} en aquesta ruta||{n} en aquesta ruta	{n} sur cet itinéraire||{n} sur cet itinéraire
+Air & pollen	Aire y polen	Aire i pol·len	Air et pollen
+Water, huts & summits	Agua, refugios y cimas	Aigua, refugis i cims	Eau, refuges et sommets
+Freezing level, snow, storms, avalanche danger, wind, UV, visibility and daylight	Isoterma, nieve, tormentas, peligro de aludes, viento, UV, visibilidad y horas de luz	Isoterma, neu, tempestes, perill d'allaus, vent, UV, visibilitat i hores de llum	Isotherme, neige, orages, risque d'avalanche, vent, UV, visibilité et durée du jour
+Air quality index and pollen levels (pollen: Europe only, ~3 days ahead)	Índice de calidad del aire y niveles de polen (polen: solo Europa, ~3 días vista)	Índex de qualitat de l'aire i nivells de pol·len (pol·len: només Europa, ~3 dies vista)	Indice de qualité de l'air et niveaux de pollen (pollen : Europe uniquement, ~3 jours)
+Surfaces along the route and its hardest hiking grade	Firmes a lo largo de la ruta y su tramo más difícil	Ferms al llarg de la ruta i el seu tram més difícil	Revêtements le long de l'itinéraire et son passage le plus difficile
+Drinking water, springs, huts and summits, shown on the map	Agua potable, fuentes, refugios y cimas, en el mapa	Aigua potable, fonts, refugis i cims, al mapa	Eau potable, sources, refuges et sommets, sur la carte
+Fords and unbridged streams, with river flow this week	Vadeos y arroyos sin puente, con el caudal de esta semana	Guals i torrents sense pont, amb el cabal d'aquesta setmana	Gués et ruisseaux sans pont, avec le débit de la semaine
+Closed, private or seasonal paths on the route	Caminos cerrados, privados o de temporada en la ruta	Camins tancats, privats o de temporada a la ruta	Chemins fermés, privés ou saisonniers sur l'itinéraire
+Connections to the start, or back from the end	Conexiones hasta el inicio o de vuelta desde el final	Connexions fins a l'inici o de tornada des del final	Trajets jusqu'au départ ou retour depuis l'arrivée
+Loading forecast…	Cargando la previsión…	S'està carregant la previsió…	Chargement des prévisions…
+Could not load forecast.	No se ha podido cargar la previsión.	No s'ha pogut carregar la previsió.	Impossible de charger les prévisions.
+{weather} — click for hourly	{weather}: haz clic para ver por horas	{weather}: fes clic per veure-ho per hores	{weather} : cliquez pour le détail horaire
+{level}: how much {runs} forecast runs agree	{level}: grado de acuerdo entre {runs} simulaciones	{level}: grau d'acord entre {runs} simulacions	{level} : degré d'accord entre {runs} simulations
+high conf.	conf. alta	conf. alta	conf. élevée
+med. conf.	conf. media	conf. mitjana	conf. moyenne
+low conf.	conf. baja	conf. baixa	conf. faible
+High confidence	Confianza alta	Confiança alta	Confiance élevée
+Medium confidence	Confianza media	Confiança mitjana	Confiance moyenne
+Low confidence	Confianza baja	Confiança baixa	Confiance faible
+Thunderstorm risk {hours}	Riesgo de tormenta {hours}	Risc de tempesta {hours}	Risque d'orage {hours}
+Freezing level {fl}, below the route's high point	Isoterma 0 °C a {fl}, por debajo del punto más alto de la ruta	Isoterma 0 °C a {fl}, per sota del punt més alt de la ruta	Isotherme 0 °C à {fl}, sous le point culminant de l'itinéraire
+Gusts up to {speed} {unit}	Rachas de hasta {speed} {unit}	Ratxes de fins a {speed} {unit}	Rafales jusqu'à {speed} {unit}
+UV up to {uv} ({cat}), plus snow reflection	UV hasta {uv} ({cat}), más el reflejo de la nieve	UV fins a {uv} ({cat}), més el reflex de la neu	UV jusqu'à {uv} ({cat}), plus la réverbération de la neige
+Avalanche danger {level} ({name})	Peligro de aludes {level} ({name})	Perill d'allaus {level} ({name})	Risque d'avalanche {level} ({name})
+Air quality: {band} (EAQI {aqi})	Calidad del aire: {band} (EAQI {aqi})	Qualitat de l'aire: {band} (EAQI {aqi})	Qualité de l'air : {band} (EAQI {aqi})
+High pollen: {types}	Polen alto: {types}	Pol·len alt: {types}	Pollen élevé : {types}
+Low visibility, down to {vis}	Visibilidad reducida, hasta {vis}	Visibilitat reduïda, fins a {vis}	Visibilité réduite, jusqu'à {vis}
+Forecast at the route's high point ({ele})	Previsión en el punto más alto de la ruta ({ele})	Previsió al punt més alt de la ruta ({ele})	Prévisions au point culminant de l'itinéraire ({ele})
+Thunderstorm likely	Tormenta probable	Tempesta probable	Orage probable
+Thunderstorm possible	Tormenta posible	Tempesta possible	Orage possible
+feels {temp}	sensación {temp}	sensació {temp}	ressenti {temp}
+At the route's high point	En el punto más alto de la ruta	Al punt més alt de la ruta	Au point culminant de l'itinéraire
+Likely range across forecast runs (middle 80%): temperature · wind	Rango probable entre simulaciones (80 % central): temperatura · viento	Rang probable entre simulacions (80 % central): temperatura · vent	Fourchette probable entre simulations (80 % central) : température · vent
+storm likely	tormenta probable	tempesta probable	orage probable
+storm possible	tormenta posible	tempesta possible	orage possible
+Mountain conditions & air	Condiciones de montaña y aire	Condicions de muntanya i aire	Conditions en montagne et air
+High point {ele}	Punto más alto {ele}	Punt més alt {ele}	Point culminant {ele}
+High point {ele}: {hi} / {lo}	Punto más alto {ele}: {hi} / {lo}	Punt més alt {ele}: {hi} / {lo}	Point culminant {ele} : {hi} / {lo}
+High point {ele} (close to the forecast altitude, so the temperatures above apply)	Punto más alto {ele} (cerca de la altitud de la previsión, así que valen las temperaturas de arriba)	Punt més alt {ele} (a prop de l'altitud de la previsió, així que valen les temperatures de dalt)	Point culminant {ele} (proche de l'altitude des prévisions : les températures ci-dessus s'appliquent)
+Freezing level {fl}	Isoterma 0 °C a {fl}	Isoterma 0 °C a {fl}	Isotherme 0 °C à {fl}
+Freezing level {fl} — below the high point: expect ice or snow above about {above}	Isoterma 0 °C a {fl}, por debajo del punto más alto: espera hielo o nieve por encima de unos {above}	Isoterma 0 °C a {fl}, per sota del punt més alt: pots trobar gel o neu per sobre d'uns {above}	Isotherme 0 °C à {fl}, sous le point culminant : attendez-vous à de la glace ou de la neige au-dessus d'environ {above}
+Freezing level {fl} — above the whole route	Isoterma 0 °C a {fl}, por encima de toda la ruta	Isoterma 0 °C a {fl}, per sobre de tota la ruta	Isotherme 0 °C à {fl}, au-dessus de tout l'itinéraire
+{cm} new	{cm} nueva	{cm} nova	{cm} fraîche
+{cm} on the ground	{cm} en el suelo	{cm} a terra	{cm} au sol
+Snow at the high point: {what}	Nieve en el punto más alto: {what}	Neu al punt més alt: {what}	Neige au point culminant : {what}
+Snow: {what}	Nieve: {what}	Neu: {what}	Neige : {what}
+Thunderstorm risk {hours} — likely: plan to be off summits and ridges by then	Riesgo de tormenta {hours}, probable: planifica estar fuera de cimas y crestas antes	Risc de tempesta {hours}, probable: planifica ser fora de cims i carenes abans	Risque d'orage {hours}, probable : prévoyez d'avoir quitté sommets et arêtes avant
+Thunderstorm risk {hours} — possible	Riesgo de tormenta {hours}, posible	Risc de tempesta {hours}, possible	Risque d'orage {hours}, possible
+UV up to {uv} ({cat}) {hours}	UV hasta {uv} ({cat}) {hours}	UV fins a {uv} ({cat}) {hours}	UV jusqu'à {uv} ({cat}) {hours}
+UV up to {uv} ({cat})	UV hasta {uv} ({cat})	UV fins a {uv} ({cat})	UV jusqu'à {uv} ({cat})
+snow on the ground reflects most UV, so exposure is much higher: sunglasses and sunscreen	la nieve refleja la mayor parte del UV y la exposición es mucho mayor: gafas de sol y protector solar	la neu reflecteix la major part de l'UV i l'exposició és molt més alta: ulleres de sol i protecció solar	la neige réfléchit la plupart des UV, l'exposition est donc bien plus forte : lunettes de soleil et crème solaire
+sunglasses and sunscreen	gafas de sol y protector solar	ulleres de sol i protecció solar	lunettes de soleil et crème solaire
+Low visibility (fog or low cloud) {hours}, down to {vis}	Visibilidad reducida (niebla o nubes bajas) {hours}, hasta {vis}	Visibilitat reduïda (boira o núvols baixos) {hours}, fins a {vis}	Visibilité réduite (brouillard ou nuages bas) {hours}, jusqu'à {vis}
+{off} of this route is off mapped paths, so navigation will be harder	{off} de esta ruta van fuera de caminos cartografiados, así que orientarse será más difícil	{off} d'aquesta ruta van fora de camins cartografiats, així que orientar-se serà més difícil	{off} de cet itinéraire sont hors des chemins cartographiés : l'orientation sera plus difficile
+Full bulletin ({site})	Boletín completo ({site})	Butlletí complet ({site})	Bulletin complet ({site})
+Avalanche danger {desc} ({region})	Peligro de aludes {desc} ({region})	Perill d'allaus {desc} ({region})	Risque d'avalanche {desc} ({region})
+elsewhere on the route {others}	en otras zonas de la ruta {others}	en altres zones de la ruta {others}	ailleurs sur l'itinéraire {others}
+Avalanche danger: no danger level issued for {regions} on this day.	Peligro de aludes: no se ha emitido nivel de peligro para {regions} este día.	Perill d'allaus: no s'ha emès cap nivell de perill per a {regions} aquest dia.	Risque d'avalanche : aucun niveau émis pour {regions} ce jour-là.
+{high} higher up, {low} lower down	{high} en cotas altas, {low} en cotas bajas	{high} a les cotes altes, {low} a les cotes baixes	{high} en altitude, {low} plus bas
+rising to {pm} in the afternoon	subiendo a {pm} por la tarde	pujant a {pm} a la tarda	passant à {pm} l'après-midi
+{am} in the morning, {pm} later	{am} por la mañana, {pm} después	{am} al matí, {pm} després	{am} le matin, {pm} ensuite
+up to {max} · {name} ({min} on the other day the bulletin covers)	hasta {max} · {name} ({min} el otro día que cubre el boletín)	fins a {max} · {name} ({min} l'altre dia que cobreix el butlletí)	jusqu'à {max} · {name} ({min} l'autre jour couvert par le bulletin)
+Air quality: loading…	Calidad del aire: cargando…	Qualitat de l'aire: s'està carregant…	Qualité de l'air : chargement…
+Air quality: could not load the forecast	Calidad del aire: no se ha podido cargar la previsión	Qualitat de l'aire: no s'ha pogut carregar la previsió	Qualité de l'air : impossible de charger les prévisions
+Air quality: {band} (EAQI {aqi}), mainly {pollutant}	Calidad del aire: {band} (EAQI {aqi}), sobre todo por {pollutant}	Qualitat de l'aire: {band} (EAQI {aqi}), sobretot per {pollutant}	Qualité de l'air : {band} (EAQI {aqi}), surtout à cause de {pollutant}
+Air quality: no forecast this far ahead (about 4 days)	Calidad del aire: no hay previsión para tantos días (unos 4)	Qualitat de l'aire: no hi ha previsió per a tants dies (uns 4)	Qualité de l'air : pas de prévisions aussi loin (environ 4 jours)
+Pollen: no forecast for this day (Europe only, about 3 days ahead)	Polen: no hay previsión para este día (solo Europa, unos 3 días vista)	Pol·len: no hi ha previsió per a aquest dia (només Europa, uns 3 dies vista)	Pollen : pas de prévisions pour ce jour (Europe uniquement, environ 3 jours)
+Pollen: none expected	Polen: no se espera	Pol·len: no se n'espera	Pollen : aucun attendu
+Pollen: {list}	Polen: {list}	Pol·len: {list}	Pollen : {list}
+{type} {level} ({grains} grains/m³)	{type} {level} ({grains} granos/m³)	{type} {level} ({grains} grans/m³)	{type} {level} ({grains} grains/m³)
+rain or snow in {pct}% of {runs} runs	lluvia o nieve en el {pct} % de {runs} simulaciones	pluja o neu en el {pct} % de {runs} simulacions	pluie ou neige dans {pct} % des {runs} simulations
+max {lo} to {hi}	máx. de {lo} a {hi}	màx. de {lo} a {hi}	max. de {lo} à {hi}
+gusts {lo}–{hi} {unit}	rachas {lo}–{hi} {unit}	ratxes {lo}–{hi} {unit}	rafales {lo}–{hi} {unit}
+Daylight {rise}–{set} — this route ({dur}) is longer than the daylight available	Luz de día {rise}–{set}: esta ruta ({dur}) dura más que las horas de luz disponibles	Llum de dia {rise}–{set}: aquesta ruta ({dur}) dura més que les hores de llum disponibles	Jour {rise}–{set} : cet itinéraire ({dur}) dure plus longtemps que la durée du jour
+Daylight {rise}–{set} — start by {start} to finish a {dur} route 30 min before sunset	Luz de día {rise}–{set}: sal antes de las {start} para terminar una ruta de {dur} 30 min antes de la puesta de sol	Llum de dia {rise}–{set}: surt abans de les {start} per acabar una ruta de {dur} 30 min abans de la posta de sol	Jour {rise}–{set} : partez avant {start} pour finir un itinéraire de {dur} 30 min avant le coucher du soleil
+Elevation gain	Desnivel	Desnivell	Dénivelé
+Ascent distance	Distancia de subida	Distància de pujada	Distance en montée
+Descent distance	Distancia de bajada	Distància de baixada	Distance en descente
+Flat	Llano	Pla	Plat
+under {pct}%	menos del {pct} %	menys del {pct} %	moins de {pct} %
+This route has no elevation data, so there is no steepness breakdown.	Esta ruta no tiene datos de altitud, así que no hay desglose de pendientes.	Aquesta ruta no té dades d'altitud, així que no hi ha desglossament de pendents.	Cet itinéraire n'a pas de données d'altitude : pas de répartition des pentes.
+Road surface	Firme	Ferm	Revêtement
+Road type	Tipo de vía	Tipus de via	Type de voie
+Hiking difficulty	Dificultad de senderismo	Dificultat d'excursionisme	Difficulté de randonnée
+Analysing the route from OpenStreetMap… this can take up to a minute.	Analizando la ruta con OpenStreetMap… puede tardar hasta un minuto.	S'està analitzant la ruta amb OpenStreetMap… pot trigar fins a un minut.	Analyse de l'itinéraire avec OpenStreetMap… cela peut prendre jusqu'à une minute.
+Could not analyse the route: {error}. The free server is often busy for a few minutes; try again shortly.	No se ha podido analizar la ruta: {error}. El servidor gratuito suele estar ocupado unos minutos; vuelve a intentarlo en breve.	No s'ha pogut analitzar la ruta: {error}. El servidor gratuït sovint està ocupat uns minuts; torna-ho a provar d'aquí a poc.	Impossible d'analyser l'itinéraire : {error}. Le serveur gratuit est souvent occupé quelques minutes ; réessayez bientôt.
+Re-analyse the route to see road surface, road type and hiking difficulty.	Vuelve a analizar la ruta para ver el firme, el tipo de vía y la dificultad.	Torna a analitzar la ruta per veure el ferm, el tipus de via i la dificultat.	Réanalysez l'itinéraire pour voir le revêtement, le type de voie et la difficulté.
+A one-off analysis from OpenStreetMap is needed to see road surface, road type and hiking difficulty.	Hace falta un análisis puntual con OpenStreetMap para ver el firme, el tipo de vía y la dificultad.	Cal una anàlisi puntual amb OpenStreetMap per veure el ferm, el tipus de via i la dificultat.	Une analyse ponctuelle avec OpenStreetMap est nécessaire pour voir le revêtement, le type de voie et la difficulté.
+Try again	Volver a intentarlo	Torna-ho a provar	Réessayer
+Re-analyse	Volver a analizar	Torna a analitzar	Réanalyser
+Analyse terrain	Analizar el terreno	Analitza el terreny	Analyser le terrain
+Close route info	Cerrar la información de la ruta	Tanca la informació de la ruta	Fermer les infos itinéraire
+{dist} off the track	a {dist} de la traza	a {dist} de la traça	à {dist} de la trace
+This needs a one-off analysis of the route from OpenStreetMap: surfaces and hardest grade (🛣️), water, huts and summits on the map (🚰), river crossings (🏞️) and access or seasonal restrictions (🚧).	Hace falta un análisis puntual de la ruta con OpenStreetMap: firmes y tramo más difícil (🛣️), agua, refugios y cimas en el mapa (🚰), vadeos (🏞️) y restricciones de acceso o de temporada (🚧).	Cal una anàlisi puntual de la ruta amb OpenStreetMap: ferms i tram més difícil (🛣️), aigua, refugis i cims al mapa (🚰), guals (🏞️) i restriccions d'accés o de temporada (🚧).	Une analyse ponctuelle de l'itinéraire avec OpenStreetMap est nécessaire : revêtements et passage le plus difficile (🛣️), eau, refuges et sommets sur la carte (🚰), gués (🏞️) et restrictions d'accès ou saisonnières (🚧).
+Analysing terrain from OpenStreetMap… this can take up to a minute.	Analizando el terreno con OpenStreetMap… puede tardar hasta un minuto.	S'està analitzant el terreny amb OpenStreetMap… pot trigar fins a un minut.	Analyse du terrain avec OpenStreetMap… cela peut prendre jusqu'à une minute.
+Could not analyse terrain ({error}). The free OpenStreetMap server may be busy; try again in a minute.	No se ha podido analizar el terreno ({error}). El servidor gratuito de OpenStreetMap puede estar ocupado; vuelve a intentarlo en un minuto.	No s'ha pogut analitzar el terreny ({error}). El servidor gratuït d'OpenStreetMap pot estar ocupat; torna-ho a provar d'aquí a un minut.	Impossible d'analyser le terrain ({error}). Le serveur gratuit OpenStreetMap est peut-être occupé ; réessayez dans une minute.
+the OpenStreetMap servers are busy	los servidores de OpenStreetMap están ocupados	els servidors d'OpenStreetMap estan ocupats	les serveurs OpenStreetMap sont occupés
+Construction	Obras	Obres	Travaux
+Access	Acceso	Accés	Accès
+Seasonal / conditional	De temporada / condicional	De temporada / condicional	Saisonnier / conditionnel
+Under construction	En obras	En obres	En travaux
+seasonal	de temporada	de temporada	saisonnier
+opening hours	horario	horari	horaires
+Hardest section: {grade} from {km}	Tramo más difícil: {grade} desde el {km}	Tram més difícil: {grade} des del {km}	Passage le plus difficile : {grade} à partir du {km}
+“Not mapped” = no path or road in OpenStreetMap within 30 m (off-trail, or simply not mapped yet).	«Sin cartografiar» = ningún camino ni carretera de OpenStreetMap a menos de 30 m (campo a través, o simplemente aún no cartografiado).	«Sense cartografiar» = cap camí ni carretera d'OpenStreetMap a menys de 30 m (camp a través, o simplement encara no cartografiat).	« Non cartographié » = aucun chemin ni route OpenStreetMap à moins de 30 m (hors sentier, ou simplement pas encore cartographié).
+Colour route on map	Colorear la ruta en el mapa	Acoloreix la ruta al mapa	Colorer l'itinéraire sur la carte
+Surface breakdown	Desglose de firmes	Desglossament de ferms	Répartition des revêtements
+Ford	Vado	Gual	Gué
+Stream crossing, no bridge mapped	Cruce de arroyo, sin puente cartografiado	Pas de torrent, sense pont cartografiat	Traversée de ruisseau, sans pont cartographié
+None mapped.	Ninguno cartografiado.	Cap de cartografiat.	Aucun cartographié.
+Access & seasonal restrictions	Restricciones de acceso y de temporada	Restriccions d'accés i de temporada	Restrictions d'accès et saisonnières
+Tagged on the paths the route follows. Check whether they apply to you (e.g. closed to cars but open on foot).	Etiquetadas en los caminos que sigue la ruta. Comprueba si te afectan (p. ej. cerrado a coches pero abierto a pie).	Etiquetades als camins que segueix la ruta. Comprova si t'afecten (p. ex. tancat als cotxes però obert a peu).	Indiquées sur les chemins suivis par l'itinéraire. Vérifiez si elles vous concernent (ex. interdit aux voitures mais ouvert à pied).
+Re-analyse to show water sources, huts and summits on the map.	Vuelve a analizar para ver en el mapa fuentes, refugios y cimas.	Torna a analitzar per veure al mapa fonts, refugis i cims.	Réanalysez pour afficher sur la carte les points d'eau, refuges et sommets.
+No mapped drinking water or springs on this route: carry enough for the whole day.	No hay agua potable ni fuentes cartografiadas en esta ruta: lleva suficiente para todo el día.	No hi ha aigua potable ni fonts cartografiades en aquesta ruta: porta'n prou per a tot el dia.	Aucune eau potable ni source cartographiée sur cet itinéraire : emportez-en assez pour la journée.
+Analysed {date}	Analizada el {date}	Analitzada el {date}	Analysé le {date}
+River model: stream too small for the flow model to judge	Modelo fluvial: arroyo demasiado pequeño para que el modelo lo valore	Model fluvial: torrent massa petit perquè el model el valori	Modèle fluvial : ruisseau trop petit pour que le modèle l'évalue
+River model: {ratio}× usual flow this week (peak {day})	Modelo fluvial: {ratio}× el caudal habitual esta semana (máximo el {day})	Model fluvial: {ratio}× el cabal habitual aquesta setmana (màxim el {day})	Modèle fluvial : {ratio}× le débit habituel cette semaine (pic le {day})
+Open-Meteo / GloFAS river model on a ~5 km grid: a good guide for rivers, rough for small mountain streams. "Usual" = median of the past year.	Modelo fluvial Open-Meteo / GloFAS en una malla de ~5 km: buena referencia para ríos, aproximada para arroyos de montaña. «Habitual» = mediana del último año.	Model fluvial Open-Meteo / GloFAS en una malla de ~5 km: bona referència per a rius, aproximada per a torrents de muntanya. «Habitual» = mediana de l'últim any.	Modèle fluvial Open-Meteo / GloFAS sur une grille d'environ 5 km : bon repère pour les rivières, approximatif pour les petits torrents. « Habituel » = médiane de l'année écoulée.
+Route	Ruta	Ruta	Itinéraire
+(est.)	(est.)	(est.)	(est.)
+Steepness	Pendiente	Pendent	Pente
+Up	Subida	Pujada	Montée
+Down	Bajada	Baixada	Descente
+Waypoint	Punto de paso	Punt de pas	Point de passage
+Surface:	Firme:	Ferm:	Revêtement :
+Type:	Tipo:	Tipus:	Type :
+Hiking grade:	Dificultad:	Dificultat:	Difficulté :
+No waypoints, water, huts or crossings mapped.	No hay puntos de paso, agua, refugios ni vadeos cartografiados.	No hi ha punts de pas, aigua, refugis ni guals cartografiats.	Aucun point de passage, eau, refuge ni gué cartographié.
+Run the terrain analysis (🛣️) to list water, huts and crossings here.	Analiza el terreno (🛣️) para ver aquí el agua, los refugios y los vadeos.	Analitza el terreny (🛣️) per veure aquí l'aigua, els refugis i els guals.	Lancez l'analyse du terrain (🛣️) pour lister ici l'eau, les refuges et les gués.
+Conditions	Condiciones	Condicions	Conditions
+No forecast loaded.	No hay previsión cargada.	No hi ha cap previsió carregada.	Aucune prévision chargée.
+Emergency: {number}	Emergencias: {number}	Emergències: {number}	Urgences : {number}
+Start {coords}	Inicio {coords}	Inici {coords}	Départ {coords}
+End {coords}	Final {coords}	Final {coords}	Arrivée {coords}
+High point {coords} · {ele}	Punto más alto {coords} · {ele}	Punt més alt {coords} · {ele}	Point culminant {coords} · {ele}
+Tell someone your route and when you expect to be back.	Cuenta a alguien tu ruta y a qué hora piensas volver.	Explica a algú la teva ruta i a quina hora penses tornar.	Indiquez à quelqu'un votre itinéraire et votre heure de retour prévue.
+Printed {date}	Impreso el {date}	Imprès el {date}	Imprimé le {date}
+Along the route	A lo largo de la ruta	Al llarg de la ruta	Le long de l'itinéraire
+Map © OpenStreetMap contributors, OpenTopoMap (CC-BY-SA) · Forecast Open-Meteo	Mapa © colaboradores de OpenStreetMap, OpenTopoMap (CC-BY-SA) · Previsión Open-Meteo	Mapa © col·laboradors d'OpenStreetMap, OpenTopoMap (CC-BY-SA) · Previsió Open-Meteo	Carte © contributeurs OpenStreetMap, OpenTopoMap (CC-BY-SA) · Prévisions Open-Meteo
+Mapped data can be incomplete or out of date: check local sources before you go.	Los datos cartografiados pueden estar incompletos o desactualizados: consulta fuentes locales antes de salir.	Les dades cartografiades poden ser incompletes o no estar al dia: consulta fonts locals abans de sortir.	Les données cartographiées peuvent être incomplètes ou obsolètes : consultez les sources locales avant de partir.
+Preparing the route sheet…	Preparando la ficha de la ruta…	S'està preparant la fitxa de la ruta…	Préparation de la fiche de l'itinéraire…
+Paved road	Carretera asfaltada	Carretera asfaltada	Route revêtue
+Gravel / compacted	Grava / compactado	Grava / compactat	Gravier / compacté
+Dirt track	Pista de tierra	Pista de terra	Piste en terre
+Trail	Sendero	Corriol	Sentier
+Rocky / alpine	Rocoso / alpino	Rocós / alpí	Rocheux / alpin
+Not mapped	Sin cartografiar	Sense cartografiar	Non cartographié
+T1 · hiking	T1 · senderismo	T1 · excursionisme	T1 · randonnée
+T2 · mountain hiking	T2 · senderismo de montaña	T2 · excursionisme de muntanya	T2 · randonnée en montagne
+T3 · demanding mountain hiking	T3 · senderismo de montaña exigente	T3 · excursionisme de muntanya exigent	T3 · randonnée en montagne exigeante
+T4 · alpine hiking	T4 · senderismo alpino	T4 · excursionisme alpí	T4 · randonnée alpine
+T5 · demanding alpine hiking	T5 · senderismo alpino exigente	T5 · excursionisme alpí exigent	T5 · randonnée alpine exigeante
+T6 · difficult alpine hiking	T6 · senderismo alpino difícil	T6 · excursionisme alpí difícil	T6 · randonnée alpine difficile
+T1 · Hiking	T1 · Senderismo	T1 · Excursionisme	T1 · Randonnée
+T2 · Mountain hiking	T2 · Senderismo de montaña	T2 · Excursionisme de muntanya	T2 · Randonnée en montagne
+T3 · Demanding mountain hiking	T3 · Senderismo de montaña exigente	T3 · Excursionisme de muntanya exigent	T3 · Randonnée en montagne exigeante
+T4 · Alpine hiking	T4 · Senderismo alpino	T4 · Excursionisme alpí	T4 · Randonnée alpine
+T5 · Demanding alpine hiking	T5 · Senderismo alpino exigente	T5 · Excursionisme alpí exigent	T5 · Randonnée alpine exigeante
+T6 · Difficult alpine hiking	T6 · Senderismo alpino difícil	T6 · Excursionisme alpí difícil	T6 · Randonnée alpine difficile
+Drinking water	Agua potable	Aigua potable	Eau potable
+Water point	Punto de agua	Punt d'aigua	Point d'eau
+Spring (drinkable)	Fuente (potable)	Font (potable)	Source (potable)
+Spring (check it is drinkable)	Fuente (comprueba si es potable)	Font (comprova si és potable)	Source (vérifiez qu'elle est potable)
+Mountain hut	Refugio guardado	Refugi guardat	Refuge gardé
+Unstaffed hut	Refugio libre	Refugi lliure	Refuge non gardé
+Shelter	Refugio / abrigo	Refugi / aixopluc	Abri
+Summit	Cima	Cim	Sommet
+Gentle	Suave	Suau	Douce
+Moderate	Moderada	Moderada	Modérée
+Steep	Fuerte	Forta	Raide
+Very steep	Muy fuerte	Molt forta	Très raide
+Hard	Difícil	Difícil	Difficile
+Asphalt	Asfalto	Asfalt	Asphalte
+Other paved	Otro pavimento	Altres paviments	Autre revêtement dur
+Dirt / ground	Tierra	Terra	Terre
+Grass	Hierba	Herba	Herbe
+Rock / scree	Roca / pedregal	Roca / tartera	Rocher / éboulis
+Sand	Arena	Sorra	Sable
+Wood / woodchips	Madera / astillas	Fusta / estelles	Bois / copeaux
+Undefined, other type	Sin definir, otro tipo	Sense definir, altres	Non défini, autre type
+Not on a mapped path	Fuera de caminos cartografiados	Fora de camins cartografiats	Hors chemin cartographié
+Main road	Carretera principal	Carretera principal	Route principale
+Minor / access road	Carretera secundaria / de acceso	Carretera secundària / d'accés	Route secondaire / d'accès
+Pedestrian street	Calle peatonal	Carrer de vianants	Rue piétonne
+Cycleway	Carril bici	Carril bici	Piste cyclable
+Forest / field track	Pista forestal / agrícola	Pista forestal / agrícola	Piste forestière / agricole
+Footpath	Sendero	Corriol	Sentier
+Steps	Escaleras	Escales	Escaliers
+Via ferrata	Vía ferrata	Via ferrada	Via ferrata
+Other	Otros	Altres	Autre
+Clear sky	Despejado	Serè	Ciel dégagé
+Mainly clear	Mayormente despejado	Majoritàriament serè	Plutôt dégagé
+Partly cloudy	Parcialmente nublado	Parcialment ennuvolat	Partiellement nuageux
+Overcast	Cubierto	Cobert	Couvert
+Fog	Niebla	Boira	Brouillard
+Icy fog	Niebla helada	Boira gelada	Brouillard givrant
+Light drizzle	Llovizna débil	Plugim feble	Bruine légère
+Drizzle	Llovizna	Plugim	Bruine
+Heavy drizzle	Llovizna intensa	Plugim intens	Bruine forte
+Freezing drizzle	Llovizna engelante	Plugim gelant	Bruine verglaçante
+Heavy freezing drizzle	Llovizna engelante intensa	Plugim gelant intens	Forte bruine verglaçante
+Slight rain	Lluvia débil	Pluja feble	Pluie faible
+Rain	Lluvia	Pluja	Pluie
+Heavy rain	Lluvia intensa	Pluja intensa	Forte pluie
+Freezing rain	Lluvia engelante	Pluja gelant	Pluie verglaçante
+Heavy freezing rain	Lluvia engelante intensa	Pluja gelant intensa	Forte pluie verglaçante
+Slight snow	Nevada débil	Nevada feble	Faible neige
+Snow	Nieve	Neu	Neige
+Heavy snow	Nevada intensa	Nevada intensa	Forte neige
+Snow grains	Cinarra	Neu granulada	Neige en grains
+Slight showers	Chubascos débiles	Ruixats febles	Averses faibles
+Showers	Chubascos	Ruixats	Averses
+Heavy showers	Chubascos intensos	Ruixats intensos	Fortes averses
+Snow showers	Chubascos de nieve	Ruixats de neu	Averses de neige
+Heavy snow showers	Chubascos de nieve intensos	Ruixats de neu intensos	Fortes averses de neige
+Thunderstorm	Tormenta	Tempesta	Orage
+Thunderstorm + hail	Tormenta con granizo	Tempesta amb calamarsa	Orage avec grêle
+Thunderstorm + heavy hail	Tormenta con granizo fuerte	Tempesta amb calamarsa forta	Orage avec forte grêle
+Unknown	Desconocido	Desconegut	Inconnu
+uv|low	bajo	baix	faible
+uv|moderate	moderado	moderat	modéré
+uv|high	alto	alt	élevé
+uv|very high	muy alto	molt alt	très élevé
+uv|extreme	extremo	extrem	extrême
+avalanche|low	débil	feble	faible
+avalanche|moderate	limitado	moderat	limité
+avalanche|considerable	notable	marcat	marqué
+avalanche|high	fuerte	fort	fort
+avalanche|very high	muy fuerte	molt fort	très fort
+New snow	Nieve reciente	Neu recent	Neige fraîche
+Wind-drifted snow	Nieve venteada	Neu ventada	Neige ventée
+Persistent weak layers	Capas débiles persistentes	Capes febles persistents	Sous-couches fragiles persistantes
+Wet snow	Nieve húmeda	Neu humida	Neige mouillée
+Gliding snow	Deslizamientos basales	Lliscaments basals	Avalanches de glissement
+air|Good	buena	bona	bon
+air|Fair	razonablemente buena	raonablement bona	moyen
+air|Moderate	regular	regular	dégradé
+air|Poor	desfavorable	desfavorable	mauvais
+air|Very poor	muy desfavorable	molt desfavorable	très mauvais
+air|Extremely poor	extremadamente desfavorable	extremadament desfavorable	extrêmement mauvais
+fine particles (PM2.5)	partículas finas (PM2,5)	partícules fines (PM2,5)	particules fines (PM2,5)
+particles (PM10)	partículas (PM10)	partícules (PM10)	particules (PM10)
+nitrogen dioxide	dióxido de nitrógeno	diòxid de nitrogen	dioxyde d'azote
+ozone	ozono	ozó	ozone
+grass	gramíneas	gramínies	graminées
+birch	abedul	bedoll	bouleau
+alder	aliso	vern	aulne
+olive	olivo	olivera	olivier
+mugwort	artemisa	artemísia	armoise
+ragweed	ambrosía	ambròsia	ambroisie
+pollen|low	bajo	baix	faible
+pollen|moderate	moderado	moderat	modéré
+pollen|high	alto	alt	élevé
+pollen|very high	muy alto	molt alt	très élevé
+Highest	Más alto	Més alt	Point haut
+Lowest	Más bajo	Més baix	Point bas
+Water	Agua	Aigua	Eau
+Drinking water, springs and water points, shown on the map	Agua potable, fuentes y puntos de agua, en el mapa	Aigua potable, fonts i punts d'aigua, al mapa	Eau potable, sources et points d'eau, sur la carte
+Huts & shelters	Refugios y abrigos	Refugis i aixoplucs	Refuges et abris
+Staffed and unstaffed huts and shelters near the route, with places and facilities (refuges.info + OpenStreetMap). Click one on the map for details	Refugios guardados y libres y abrigos cerca de la ruta, con plazas y servicios (refuges.info + OpenStreetMap). Haz clic en uno del mapa para ver los detalles	Refugis guardats i lliures i aixoplucs a prop de la ruta, amb places i serveis (refuges.info + OpenStreetMap). Fes clic en un del mapa per veure'n els detalls	Refuges gardés et non gardés et abris près de l'itinéraire, avec places et équipements (refuges.info + OpenStreetMap). Cliquez sur l'un d'eux sur la carte pour les détails
+Could not load huts from refuges.info.	No se han podido cargar los refugios de refuges.info.	No s'han pogut carregar els refugis de refuges.info.	Impossible de charger les refuges depuis refuges.info.
+{n} places to sleep	{n} plaza para dormir||{n} plazas para dormir	{n} plaça per dormir||{n} places per dormir	{n} place pour dormir||{n} places pour dormir
+{n} on mattresses	{n} con colchón||{n} con colchón	{n} amb matalàs||{n} amb matalàs	{n} sur matelas||{n} sur matelas
+water within 100 m	agua a menos de 100 m	aigua a menys de 100 m	eau à moins de 100 m
+fireplace	chimenea	llar de foc	cheminée
+stove	estufa	estufa	poêle
+blankets	mantas	mantes	couvertures
+latrines	letrina	latrina	latrines
+firewood nearby	leña cerca	llenya a prop	bois à proximité
+Reported closed	Indicado como cerrado	Indicat com a tancat	Signalé fermé
+Reported destroyed	Indicado como destruido	Indicat com a destruït	Signalé détruit
+A wall is missing	Le falta una pared	Li falta una paret	Il manque un mur
+Details on refuges.info	Detalles en refuges.info	Detalls a refuges.info	Détails sur refuges.info
+Website	Web	Web	Site web
+Updated {date}	Actualizado el {date}	Actualitzat el {date}	Mis à jour le {date}
+This needs a one-off analysis of the route from OpenStreetMap: surfaces and hardest grade (🛣️), more water points on the map (🚰), summits, river crossings (🏞️) and access or seasonal restrictions (🚧).	Hace falta un análisis puntual de la ruta con OpenStreetMap: firmes y tramo más difícil (🛣️), más puntos de agua en el mapa (🚰), cimas, vadeos (🏞️) y restricciones de acceso o de temporada (🚧).	Cal una anàlisi puntual de la ruta amb OpenStreetMap: ferms i tram més difícil (🛣️), més punts d'aigua al mapa (🚰), cims, guals (🏞️) i restriccions d'accés o de temporada (🚧).	Une analyse ponctuelle de l'itinéraire avec OpenStreetMap est nécessaire : revêtements et passage le plus difficile (🛣️), plus de points d'eau sur la carte (🚰), sommets, gués (🏞️) et restrictions d'accès ou saisonnières (🚧).
+Staffed hut	Refugio guardado	Refugi guardat	Refuge gardé
+Gîte d’étape (hostel)	Albergue (gîte d’étape)	Alberg (gîte d’étape)	Gîte d’étape
+Natural shelter	Abrigo natural	Aixopluc natural	Abri naturel
+Tricky passage	Paso delicado	Pas delicat	Passage délicat

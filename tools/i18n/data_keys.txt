@@ -1,0 +1,158 @@
+# Labels the app translates with t(variable). One English key per line.
+# Terrain surface categories (js/terrain.js CATEGORIES)
+Paved road
+Gravel / compacted
+Dirt track
+Trail
+Rocky / alpine
+Not mapped
+# Hiking grades (SAC scale; terrain.js SAC_SCALE and routeInfo.js SAC)
+T1 · hiking
+T2 · mountain hiking
+T3 · demanding mountain hiking
+T4 · alpine hiking
+T5 · demanding alpine hiking
+T6 · difficult alpine hiking
+T1 · Hiking
+T2 · Mountain hiking
+T3 · Demanding mountain hiking
+T4 · Alpine hiking
+T5 · Demanding alpine hiking
+T6 · Difficult alpine hiking
+# Points of interest (terrain.js poiKind)
+Drinking water
+Water point
+Spring (drinkable)
+Spring (check it is drinkable)
+Mountain hut
+Unstaffed hut
+Shelter
+Summit
+# Steepness bands, road surfaces and types (js/routeInfo.js)
+Gentle
+Moderate
+Steep
+Very steep
+Asphalt
+Other paved
+Dirt / ground
+Grass
+Rock / scree
+Sand
+Wood / woodchips
+Undefined, other type
+Not on a mapped path
+Main road
+Minor / access road
+Pedestrian street
+Cycleway
+Forest / field track
+Footpath
+Steps
+Via ferrata
+Other
+# Weather descriptions (app.js wmoDesc)
+Clear sky
+Mainly clear
+Partly cloudy
+Overcast
+Fog
+Icy fog
+Light drizzle
+Drizzle
+Heavy drizzle
+Freezing drizzle
+Heavy freezing drizzle
+Slight rain
+Rain
+Heavy rain
+Freezing rain
+Heavy freezing rain
+Slight snow
+Snow
+Heavy snow
+Snow grains
+Slight showers
+Showers
+Heavy showers
+Snow showers
+Heavy snow showers
+Thunderstorm
+Thunderstorm + hail
+Thunderstorm + heavy hail
+Unknown
+# UV categories (mountainWeather.js uvCategory), with context
+uv|low
+uv|moderate
+uv|high
+uv|very high
+uv|extreme
+# Avalanche danger scale (EAWS official terms), with context
+avalanche|low
+avalanche|moderate
+avalanche|considerable
+avalanche|high
+avalanche|very high
+# ICGC avalanche problem names (English answers of bpa.icgc.cat)
+New snow
+Wind-drifted snow
+Persistent weak layers
+Wet snow
+Gliding snow
+# Air quality bands (airSea.js), with context
+air|Good
+air|Fair
+air|Moderate
+air|Poor
+air|Very poor
+air|Extremely poor
+# Main pollutants (airSea.js POLLUTANTS)
+fine particles (PM2.5)
+particles (PM10)
+nitrogen dioxide
+ozone
+# Pollen types and levels (airSea.js), levels with context
+grass
+birch
+alder
+olive
+mugwort
+ragweed
+pollen|low
+pollen|moderate
+pollen|high
+pollen|very high
+# Forecast confidence (app.js CONF_LABEL and day-card labels)
+High confidence
+Medium confidence
+Low confidence
+high conf.
+med. conf.
+low conf.
+# Info toggle legends (app.js INFO_TIPS)
+Air & pollen
+Water, huts & summits
+Freezing level, snow, storms, avalanche danger, wind, UV, visibility and daylight
+Air quality index and pollen levels (pollen: Europe only, ~3 days ahead)
+Surfaces along the route and its hardest hiking grade
+Drinking water, springs, huts and summits, shown on the map
+Fords and unbridged streams, with river flow this week
+Closed, private or seasonal paths on the route
+Connections to the start, or back from the end
+# Route difficulty (route sheet)
+Moderate
+Hard
+# Errors thrown by modules
+the OpenStreetMap servers are busy
+# Route sheet stat labels (passed through stat(label) → t(label))
+Highest
+Lowest
+# Hut kinds (js/huts.js TYPES) and info toggle legends
+Staffed hut
+Gîte d’étape (hostel)
+Natural shelter
+Tricky passage
+Water
+Huts & shelters
+Drinking water, springs and water points, shown on the map
+Staffed and unstaffed huts and shelters near the route, with places and facilities (refuges.info + OpenStreetMap). Click one on the map for details

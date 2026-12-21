@@ -2,9 +2,18 @@
 <html lang="en"><head><meta charset="UTF-8"><title>GPX Library tests</title></head>
 <body style="font-family:monospace">
 <h3>GPX Library tests</h3><pre id="out"></pre>
+<script src="../js/i18n.js"></script>
 <script src="../js/util.js"></script>
 <script src="../js/gpxParser.js"></script>
 <script src="../js/gpxEdit.js"></script>
+<script src="../js/routeInfo.js"></script>
+<script src="../js/terrain.js"></script>
+<script src="../js/huts.js"></script>
+<script src="../js/trackCreator.js"></script>
+<script src="../js/mountainWeather.js"></script>
+<script src="../js/airSea.js"></script>
+<script src="../js/avalanche.js"></script>
+<script src="../js/transit.js"></script>
 <script>
   const out = document.getElementById('out'); let failed = 0;
   function assert(c, m) { if (!c) throw new Error(m || 'assertion failed'); }

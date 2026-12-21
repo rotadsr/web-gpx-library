@@ -14,11 +14,26 @@ Try it live: https://rotadsr.github.io/web-gpx-library/
 - **Waypoints (key points)** — named points along a route (parking, rappel/belay stations, huts, viewpoints, etc.) parsed from the GPX file's `<wpt>` entries, shown as violet dot markers on the map with name/elevation popups
 - Real-time elevation cursor on the map
 - **3D terrain view** — real elevation extrusion powered by MapLibre GL JS; route colour-coded blue→red by altitude; elevation profile cursor synced to both 2D and 3D maps
+- **Sea conditions** — the 🌊 tool in the map menu shows a 5-day marine forecast for the sea nearest the map centre (max wave height and sea state, direction, period, swell, sea temperature), updating as you pan; inland it asks you to pan to the coast. Powered by the Open-Meteo Marine API
+- **Marked trails overlay** — in the layer menu, tick **Marked hiking trails**, **Cycle routes** or **MTB routes** to draw official waymarked routes (GR, PR, national cycle routes…) from [Waymarked Trails](https://waymarkedtrails.org) on top of any basemap; the choice is remembered
 - **Ski resort piste overlay** — colour-coded run difficulty (🟢 beginner → 🔵 easy → 🔴 intermediate → ⚫ advanced, dashed lifts) loaded automatically for 35 resorts across the Alps, Andorra, and Spain
 - **Reverse route direction** — flip a track end-to-end with one click; a "⇄ Reversed" badge appears in the route header, and the flip persists to the library (click again to restore the original direction)
 - **Map is always visible** — the map renders immediately even with an empty library, so you can pan/zoom/search right away
 - **Map search** — type a place name (city, region, or country — e.g. "La Seu d'Urgell" or "Catalonia") in the search box on the map to fly straight there, powered by Nominatim
 - **Collapsible map menu** — zoom, locate, layers, legend, query mode, ski overlay, Places, and 3D view all live behind a single menu icon (☰) next to the map search box, keeping the map clear until you need a tool
+
+### 🪨 Terrain
+- **ℹ️ Route info card** — the info button in the route header opens a summary card: an **elevation gain** table with the distance climbed and descended at each steepness (gentle 2–6%, moderate 6–12%, steep 12–20%, very steep 20%+, plus flat ground), measured over 50 m stretches from the route's own elevations so it works instantly and offline; and, after the terrain analysis (which can be started from the card), the distance on each **road surface** (asphalt, gravel, dirt, rock…, or undefined when OpenStreetMap doesn't say), each **road type** (main road, minor road, track, footpath, steps, via ferrata…) and each **hiking difficulty** grade (T1–T6)
+- **What the route is made of** — click **Analyse terrain** in the details panel to see the distance and percentage on each surface: paved road, gravel/compacted, dirt track, trail, rocky/alpine, or not mapped (no path in OpenStreetMap within 30 m)
+- **Hardest section** — the most demanding hiking grade on the route (SAC scale T1–T6) and where it starts
+- **Water crossings** — mapped fords, and streams the route crosses where no bridge is mapped; for each, the river model's flow this week compared with the usual (median of the past year), from the Open-Meteo Flood API. Very small streams are flagged as too small for the model to judge
+- **⛺️ Huts & shelters** — staffed and unstaffed huts, gîtes and natural shelters up to ~1 km from the route, from [refuges.info](https://www.refuges.info) (open, community-run, CC BY-SA) merged with OpenStreetMap; works without the terrain analysis. Click a hut on the map for its card: type, altitude, sleeping places, facilities (water nearby, fireplace, stove, blankets, latrines, firewood), closed/destroyed warnings, operator, website/phone and a link to its refuges.info page
+- **🚰 Water** — drinking water, water points and springs (flagged when not known to be drinkable) within ~150 m of the track, from OpenStreetMap and refuges.info, shown on the map; long routes with no mapped water get a reminder to carry enough
+- **⛰ Summits** — peaks the route passes over are always marked on the map once the route has been analysed
+- **Access & seasonal restrictions** — tagged on the paths the route follows: closed or private access, roads under construction, and seasonal/conditional rules (e.g. a pass closed to vehicles November–May)
+- **Colour route on map** — draws the route coloured by surface; click any crossing or restriction to fly to it
+- Data comes from OpenStreetMap via the public Overpass API (an analysis can take up to a minute on that free server), and the result is cached in the browser so reopening the route is instant; trimming or reversing a route triggers a fresh analysis
+- This is mapped data, not live conditions: it can be incomplete or out of date, so always check local sources for closures
 
 ### 📌 Places
 - **Save your own points of interest** anywhere on the map — fountains, mountain refuges, viewpoints, parking, pumptracks, campsites, climbing/bouldering spots, or anything else — independent of any specific route, always visible while you browse
@@ -28,6 +43,12 @@ Try it live: https://rotadsr.github.io/web-gpx-library/
 - **Category filter** — show only one category at a time from the Places panel, with a live count per category
 - **Manage places** — a dedicated modal lists every saved place with inline edit and delete
 - Places are stored in the browser (localStorage) and included in Export Library / GitHub auto-backup alongside your routes
+
+### 🚆 Getting there
+- **Public transport to the start** — enter a town, station or address (or use 📍 your location), pick leave-at or arrive-by and a time, and get up to five connections with every bus, train and walking leg, including up to an hour's walk between the last stop and the trailhead (highlighted when it's 20 min or more)
+- **Back from the end** — switch the direction to plan the return from where the route finishes, useful for point-to-point routes
+- Your last starting place is remembered; if a name matches several places, the alternatives are offered
+- Powered by [Transitous](https://transitous.org), a community-run open trip planner; coverage varies by region, so confirm with the operator
 
 ### 📍 Waypoints
 - **Add, edit, and remove key points on a route** — rappel/belay stations, parking, huts, viewpoints, or anything else worth marking along the track, directly from the route header
@@ -65,7 +86,7 @@ Try it live: https://rotadsr.github.io/web-gpx-library/
 ### 🧭 Track Creator
 - **Build a route by clicking the map** — open **"···"** → **Create Track…** in the library header, then click points on the map to build a route from scratch
 - **Snap to path** — consecutive points are automatically routed along real roads/trails via the [BRouter](https://brouter.de/) public routing server, with a choice of profile: Hiking, Walking, Cycling, or Mountain bike
-- **Draw mode** — switch to freehand drawing for stretches that aren't in BRouter's routing data (e.g. an unmapped trail); points connect with straight lines instead of snapping. Snap and Draw segments can be mixed freely within the same track — switch modes at any point while building
+- **Draw mode** — switch to freehand drawing for stretches that aren't in BRouter's routing data (e.g. an unmapped trail); points connect with straight lines instead of snapping. Snap and Draw segments can be mixed freely within the same track — switch modes at any point while building. Drawn stretches get real elevation too: a point is added every 25 m along each straight line and its height comes from the free [Open-Meteo elevation API](https://open-meteo.com/en/docs/elevation-api) (~90 m terrain model), so drawn and mixed tracks have a full elevation profile, gain and gradient
 - **Live feedback** — the details panel below the map fills in with real stats (distance, elevation gain/loss, gradient) and the elevation/gradient chart as you add points, exactly like viewing any saved route
 - **Undo / Redo** — step backward and forward through placed points; adding a new point after an undo clears the redo history, as usual
 - **Name it as you build** — click the pencil next to the track title to type a name before saving, or leave it and a default date-based name is used
@@ -95,6 +116,14 @@ Try it live: https://rotadsr.github.io/web-gpx-library/
 - **Route statistics**: distance, duration, total gain, elevation range, max/min elevation, gradient, speed — duration and average speed are editable; editing one updates the other automatically
 - **Difficulty rating** — smart algorithm based on distance, elevation, and gradient
 - **7-day weather forecast** — powered by Open-Meteo API (no key required)
+  - **Info toggles** — a row of icons in the forecast header shows or hides each kind of route information, so the details panel only holds what you want: 🏔️ mountain conditions (on by default), 🌼 air & pollen, 🛣️ terrain, 🚰 water, huts and summits (as markers on the map), 🏞️ water crossings, 🚧 access & seasonal restrictions, and 🚆 public transport. After a terrain analysis, 🚰 🏞️ 🚧 show how many items they hold. Your choices are remembered
+  - **High-point forecast** — on routes that climb well above the valley (300 m+), a second forecast for the route's highest point at its real altitude, shown on each day card (⛰) and hour
+  - **Mountain conditions** for today or the selected day: freezing level compared with the route's high point (❄️ badge when it's below it), new snow and snow on the ground, thunderstorm-risk hours from atmospheric instability (CAPE) and rain chance (⚡), wind gusts (🌬️), and sunrise/sunset with the latest start time that finishes the route 30 minutes before dark
+  - **UV and visibility warnings** — a 🕶️ warning when UV is high (6+), or moderate with snow on the ground, since snow reflects most UV; a 🌫️ warning for daylight hours with fog or low cloud under 1 km, noting how much of the route is off mapped paths when a terrain analysis exists
+  - **Forecast confidence** — from the ICON ensemble (40 versions of the same forecast): each day card shows high / medium / low confidence, the conditions panel shows the chance of rain or snow across runs and the likely range (middle 80%) of max temperature and gusts, and each hour shows its likely temperature and wind range
+  - Gusts and storm risk count toward each day's Good / Avoid rating; the best hour is picked among daylight hours only
+  - **Avalanche danger** — for routes reaching 1,000 m+, the official danger level (1–5) for each avalanche region the route crosses, today and tomorrow, with the high/low-altitude and morning/afternoon split when the bulletin gives one, from the EAWS shared European feed (⚠️ badge at level 3+). **Catalonia** comes straight from ICGC's own bulletin ([bpa.icgc.cat](https://bpa.icgc.cat/)), which isn't in that feed: the level for the day (read from ICGC's text, which names the day each level applies to), the main avalanche problems, and ICGC's summary quoted. The **Full bulletin** link goes to the service that issued it — e.g. [meteo.ad](https://www.meteo.ad/en/snowstate) for Andorra, Lauegi for Aran, Météo-France, Aragón's avalanche service — so always read it there
+  - **Air & pollen** (optional, off by default) — tick **Air & pollen** in the forecast header to add the European Air Quality Index for each day (with the main pollutant when it isn't good, and a 😷 badge when poor) and pollen levels by type (grass, birch, alder, olive, mugwort, ragweed; 🌼 badge when high). Air quality covers about 4 days ahead; pollen is Europe-only and about 3 days ahead. Pollen bands are approximate (grass and birch follow the UK Met Office scale)
 
 ### 💾 Persistent Library
 - **My Library** — save routes permanently to the browser (IndexedDB)
@@ -102,7 +131,7 @@ Try it live: https://rotadsr.github.io/web-gpx-library/
 - **Inline metadata editing** — click the pencil icon next to a route name, description, or author to edit in place; changes are saved immediately to the library and synced into the GPX file
 - **Export Library/import** — backup your library as JSON, restore with merge or overwrite; import directly from a GitHub repository. The export bundles routes, Places, custom Place categories, and per-route Logbook entries in a single file
 - **Bulk export GPX** — select any number of routes from the library and download each as an individual GPX file in one go
-- **Auto-backup to GitHub** — optionally back up to a private GitHub repository 30 seconds after any change — one file per route, so only new or changed routes are uploaded and large libraries never hit GitHub's size limit (requires a PAT with `repo` + `gist` scopes); the backup includes Places and Logbook data alongside routes
+- **Auto-backup to GitHub** — optionally back up to a private GitHub repository 30 seconds after any change — one file per route, so only new or changed routes are uploaded and large libraries never hit GitHub's size limit (requires a classic PAT with `repo` + `gist` scopes, or a fine-grained token with **Contents: read and write** on the backup repository and **Gists: read and write**); the backup includes Places and Logbook data alongside routes
 - **Backup failure visibility** — if a backup fails, the sidebar status pill shows the error (hover for the full message, e.g. a rejected token or a GitHub API error) and stays visible until the next successful backup, instead of only flashing a toast; click the pill to open Backup Settings and see the full error with its timestamp
 
 ### 🔍 Search & Filter
@@ -115,7 +144,7 @@ Try it live: https://rotadsr.github.io/web-gpx-library/
   - Distance: `>20km`, `<100km`, `>20km<50km` (also `mi`, e.g. `<10mi`)
   - Elevation gain: `>1200m`, `<100m`, `>100m<500m` (also `ft`, e.g. `>3000ft`)
   - Gradient: `>8%`, `<7%`, `>3%<6%`
-  - Duration: `<1h`, `>2h`
+  - Duration: `<1h`, `>2h`, `<30min`
   - Average speed: `>10kmh` or `>10km/h` (also `mph`)
   - Combine any number of them, and mix with text search — e.g. `>20km <3% <100m` or `hiking >20km`
   - Active range filters show as removable chips below the search box
@@ -141,9 +170,10 @@ Try it live: https://rotadsr.github.io/web-gpx-library/
 - **Privacy trim picker** — if the route passes through a privacy zone, a full-screen map appears before sharing; the route is shown in blue (kept) and grey (removed), with a green start marker and red end marker pre-positioned at the first/last points outside the zones; drag the markers along the track to fine-tune exactly what gets shared; choose **Share trimmed** or **Share full route** — the original stored route is never modified
 
 ### 📥 Download & Send
-- **Download button** in the route header — choose between two options:
+- **Download button** in the route header — choose between these options:
   - **Full track** — downloads the original GPX file as-is
   - **Simplified track** — de-spiked and RDP-simplified version (same process as sharing); smaller file, cleaner geometry
+  - **Route sheet (print / PDF)** — a one-page A4 summary to print or save as PDF: topographic map with start/end, numbered waypoints and huts/water, elevation profile, key stats, steepness table, road surface/type and hiking grade (after a terrain analysis), everything along the route by km (waypoints, water, huts, crossings, restrictions), the conditions for the day selected in the forecast (incl. avalanche danger and the latest start time), start/end/high-point coordinates and the emergency number — a paper backup for places without signal
 - **Send to my GPS app** — desktop-to-phone workflow: uploads the full GPX to a GitHub Gist and shows a QR code. Scan it on your phone; a dedicated landing page opens with a single "Open GPX file" button. On **Android**, tapping it triggers the native share sheet so you can open it directly in any GPS app. On **iPhone**, the file downloads to Safari's Downloads folder — tap the file there and choose **Open in…** to send it to Garmin Connect, Coros, GPX Viewer, or any other GPS app. Requires a GitHub PAT with the `gist` scope.
 
 ### ✂️ Edit Start/End Points
@@ -160,6 +190,7 @@ Try it live: https://rotadsr.github.io/web-gpx-library/
 ### ♿ Accessibility
 - Icon-only controls (zoom, layers, share, download, close, etc.) carry descriptive `aria-label` attributes for screen-reader users
 - **Dark mode** — toggle button in the sidebar header switches the whole app to a dark theme; preference is remembered across sessions
+- **Languages** — English, Español, Català and Français, chosen from the picker in the sidebar header (first visit follows the browser's language); dates and month/weekday names follow the chosen language. Translations live in `tools/i18n/*.tsv` (one row per phrase: English, Spanish, Catalan, French) and are built into `js/i18n/` with `python3 tools/i18n/build.py`, which also checks that placeholders and HTML tags survive translation
 
 ### ⚙️ User-Friendly Workflow
 1. **Upload** a GPX file (drag & drop or click)

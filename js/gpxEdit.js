@@ -108,8 +108,10 @@ const GPXEdit = (() => {
 
     const trkpts = simplified.map(p => {
       let s = `\n      <trkpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}">`;
-      if (p.ele  !== null) s += `<ele>${p.ele}</ele>`;
-      if (p.time !== null) s += `<time>${p.time}</time>`;
+      // textContent is already decoded, so re-escape it: a value like "&lt;/trkpt&gt;"
+      // must not turn into live markup in the shared file.
+      if (p.ele  !== null) s += `<ele>${escapeHtml(p.ele)}</ele>`;
+      if (p.time !== null) s += `<time>${escapeHtml(p.time)}</time>`;
       return s + '</trkpt>';
     }).join('');
 
@@ -119,6 +121,22 @@ const GPXEdit = (() => {
       if (first) { first = false; return open + trkpts + '\n    ' + close; }
       return '';
     });
+  }
+  // GPX 1.1 schema child order (xsd:sequence). Strict importers (e.g. Garmin) reject
+  // files whose elements are out of order, so new elements are inserted in place.
+  const GPX_CHILD_ORDER = {
+    metadata: ['name', 'desc', 'author', 'copyright', 'link', 'time', 'keywords', 'bounds', 'extensions'],
+    trk:      ['name', 'cmt', 'desc', 'src', 'link', 'number', 'type', 'extensions', 'trkseg'],
+    author:   ['name', 'email', 'link'],
+    trkpt:    ['ele', 'time', 'magvar', 'geoidheight', 'name', 'cmt', 'desc', 'src', 'link', 'sym', 'type',
+               'fix', 'sat', 'hdop', 'vdop', 'pdop', 'ageofdgpsdata', 'dgpsid', 'extensions'],
+  };
+  function insertInSchemaOrder(parent, el) {
+    const order = GPX_CHILD_ORDER[parent.localName];
+    const rank = order ? order.indexOf(el.localName) : -1;
+    if (rank < 0) { parent.appendChild(el); return; }
+    const next = Array.from(parent.children).find(c => order.indexOf(c.localName) > rank);
+    parent.insertBefore(el, next || null);
   }
   function bakeOverrideDurationIntoGpx(gpxText, durationSeconds) {
     if (!gpxText || !durationSeconds) return gpxText;
@@ -189,7 +207,7 @@ const GPXEdit = (() => {
       let timeEl = getTimeEl(trkpts[i]);
       if (!timeEl) {
         timeEl = ns ? doc.createElementNS(ns, 'time') : doc.createElement('time');
-        trkpts[i].insertBefore(timeEl, trkpts[i].firstChild);
+        insertInSchemaOrder(trkpts[i], timeEl); // after <ele>, before <name> etc.
       }
       timeEl.textContent = iso;
     }
@@ -251,7 +269,7 @@ const GPXEdit = (() => {
       let el = childByTag(parent, tag);
       if (!el) {
         el = ns ? doc.createElementNS(ns, tag) : doc.createElement(tag);
-        parent.appendChild(el);
+        insertInSchemaOrder(parent, el);
       }
       el.textContent = val;
     }
@@ -277,7 +295,7 @@ const GPXEdit = (() => {
       let a = childByTag(m, 'author');
       if (!a) {
         a = ns ? doc.createElementNS(ns, 'author') : doc.createElement('author');
-        m.appendChild(a);
+        insertInSchemaOrder(m, a);
       }
       setOrCreate(a, 'name', patches.author ?? '');
     }
@@ -289,8 +307,20 @@ const GPXEdit = (() => {
     const ns   = 'http://www.topografix.com/GPX/1/1';
     let els    = Array.from(doc.getElementsByTagNameNS(ns, 'trkpt'));
     if (!els.length) els = Array.from(doc.getElementsByTagName('trkpt'));
-    els.forEach((el, i) => { if (i < startIdx || i > endIdx) el.parentNode.removeChild(el); });
+    // Indexes count valid points only, matching the point list the trim picker was built
+    // from (the parser drops points with bad coordinates). Invalid points are removed.
+    let vi = 0;
+    els.forEach(el => {
+      const valid = isValidTrkpt(el);
+      const i = valid ? vi++ : -1;
+      if (!valid || i < startIdx || i > endIdx) el.parentNode.removeChild(el);
+    });
     return new XMLSerializer().serializeToString(doc);
+  }
+  // Same rule as GPXParser: finite lat/lon within range.
+  function isValidTrkpt(el) {
+    const lat = parseFloat(el.getAttribute('lat')), lon = parseFloat(el.getAttribute('lon'));
+    return isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
   }
   function reverseGpxTrack(gpxText) {
     if (!gpxText) return gpxText;
@@ -328,8 +358,47 @@ const GPXEdit = (() => {
       `<metadata><name>${escapeHtml(name)}</name></metadata><trk><name>${escapeHtml(name)}</name>${segs}</trk></gpx>`;
   }
 
+  // Start/end privacy trim: first and last track point outside every privacy zone.
+  // `isPrivate(lat, lon)` says whether a point falls inside a zone. Only the ends are
+  // trimmed on purpose — cutting a mid-route stretch would leave a gap that points
+  // straight at the protected place. allPrivate = no point lies outside the zones.
+  function findPrivacyTrim(points, isPrivate) {
+    const n = points.length;
+    let startIdx = 0;
+    while (startIdx < n && isPrivate(points[startIdx].lat, points[startIdx].lon)) startIdx++;
+    if (startIdx === n) return { startIdx: 0, endIdx: n - 1, allPrivate: n > 0 };
+    let endIdx = n - 1;
+    while (endIdx > startIdx && isPrivate(points[endIdx].lat, points[endIdx].lon)) endIdx--;
+    return { startIdx, endIdx, allPrivate: false };
+  }
+
+  // Removes what a start/end trim can't hide: waypoints inside a privacy zone
+  // (e.g. "Home" or "Parking" at the start) and the <metadata><bounds> box, which
+  // still describes the original, untrimmed route. Returns { text, waypointsRemoved }.
+  function stripPrivateExtras(xmlText, isPrivate) {
+    const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) return { text: xmlText, waypointsRemoved: 0 };
+    const ns = 'http://www.topografix.com/GPX/1/1';
+    const all = tag => {
+      const els = Array.from(doc.getElementsByTagNameNS(ns, tag));
+      return els.length ? els : Array.from(doc.getElementsByTagName(tag));
+    };
+    let waypointsRemoved = 0;
+    for (const w of all('wpt')) {
+      const lat = parseFloat(w.getAttribute('lat')), lon = parseFloat(w.getAttribute('lon'));
+      if (Number.isFinite(lat) && Number.isFinite(lon) && isPrivate(lat, lon)) {
+        w.parentNode.removeChild(w);
+        waypointsRemoved++;
+      }
+    }
+    const bounds = all('bounds');
+    bounds.forEach(b => b.parentNode.removeChild(b));
+    if (!waypointsRemoved && !bounds.length) return { text: xmlText, waypointsRemoved: 0 };
+    return { text: new XMLSerializer().serializeToString(doc), waypointsRemoved };
+  }
+
   return {
     simplifyGpxForSharing, bakeOverrideDurationIntoGpx, patchGpxWaypoints, patchGpxMeta,
-    trimGpxToRange, reverseGpxTrack, buildMergedGpx, geoDistM,
+    trimGpxToRange, reverseGpxTrack, buildMergedGpx, geoDistM, findPrivacyTrim, stripPrivateExtras,
   };
 })();

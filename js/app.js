@@ -6,7 +6,7 @@
 (function () {
 
   // ── Deploy metadata ──────────────────────────────────────────────────────────
-  const DEPLOY_DATE   = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const DEPLOY_DATE   = new Date().toLocaleDateString(I18n.locale() || 'en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   const GITHUB_REPO   = 'https://github.com/rotadsr/web-gpx-library';
 
   // ── Module state ─────────────────────────────────────────────────────────────
@@ -69,8 +69,35 @@
   }
 
   const escapeHtml = Util.escapeHtml;
+
+  // Month / weekday names in the interface language (from Intl, so no lists to translate).
+  const capFirst = s => s.charAt(0).toLocaleUpperCase(I18n.locale()) + s.slice(1);
+  function localMonthNames(style, capitalise) {
+    return Array.from({ length: 12 }, (_, m) => {
+      const n = new Date(2026, m, 1).toLocaleDateString(I18n.locale() || 'en', { month: style });
+      return capitalise ? capFirst(n) : n;
+    });
+  }
+  function localWeekdayNames() { // Monday … Sunday (5 Jan 2026 is a Monday)
+    return Array.from({ length: 7 }, (_, i) => capFirst(new Date(2026, 0, 5 + i).toLocaleDateString(I18n.locale() || 'en', { weekday: 'short' })));
+  }
+
+  // Library routes without a folder (older Create Track / Merge saves stored null) belong
+  // in the default folder; otherwise the sidebar shows an unrenamable folder called "null".
+  const DEFAULT_FOLDER = 'My Routes';
+  function withDefaultFolder(route) {
+    if (!route.folder && !route.isOtherRoute) route.folder = DEFAULT_FOLDER;
+    return route;
+  }
+
+  // Today's date as YYYY-MM-DD in the user's own timezone. toISOString() is UTC,
+  // which is a day off near midnight outside UTC (e.g. 00:30 in Spain gives yesterday).
+  function localDateStr(d = new Date()) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
   const { simplifyGpxForSharing, bakeOverrideDurationIntoGpx, patchGpxWaypoints, patchGpxMeta,
-          trimGpxToRange, reverseGpxTrack, buildMergedGpx, geoDistM } = GPXEdit;
+          trimGpxToRange, reverseGpxTrack, buildMergedGpx, geoDistM,
+          findPrivacyTrim, stripPrivateExtras } = GPXEdit;
 
   // Places (global map pins) — filter/mode state
   let activePlaceCategoryFilter = null; // null = show all categories
@@ -130,10 +157,16 @@
   const MI_TO_KM  = 1.609344;
   const FT_TO_M   = 0.3048;
 
+  // Decimal number in the interface language ("0,42" in es/ca/fr). Thousands aren't
+  // grouped, so altitudes read "1510 m", as they're usually written.
+  function fmtNum(v, digits) {
+    return Number(v).toLocaleString(I18n.locale() || 'en', { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false });
+  }
+
   function fmtDist(km) {
     return units === 'imperial'
-      ? `${(km * KM_TO_MI).toFixed(2)} mi`
-      : `${km.toFixed(2)} km`;
+      ? `${fmtNum(km * KM_TO_MI, 2)} mi`
+      : `${fmtNum(km, 2)} km`;
   }
 
   function fmtElev(m) {
@@ -144,8 +177,8 @@
 
   function fmtSpeed(kmh) {
     return units === 'imperial'
-      ? `${(kmh * KM_TO_MI).toFixed(1)} mph`
-      : `${kmh.toFixed(1)} km/h`;
+      ? `${fmtNum(kmh * KM_TO_MI, 1)} mph`
+      : `${fmtNum(kmh, 1)} km/h`;
   }
 
   // ── Duration helpers ──────────────────────────────────────────────────────────
@@ -206,7 +239,7 @@
     const latest = new Date(dates.reduce((a, b) => (a > b ? a : b)));
     if (isNaN(latest.getTime())) return;
     document.getElementById('deploy-date').textContent =
-      latest.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+      latest.toLocaleDateString(I18n.locale() || 'en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   }
 
   async function init() {
@@ -219,7 +252,7 @@
       // Discard any _parsed cache loaded from storage — it may predate a GPXParser
       // shape change (e.g. older records saved before waypoint support existed)
       // and must never be trusted; always re-derive it from gpxText this session.
-      savedRoutes = routes.map(r => { const { _parsed, ...rest } = r; return { ...rest, source: 'saved' }; });
+      savedRoutes = routes.map(r => { const { _parsed, ...rest } = r; return withDefaultFolder({ ...rest, source: 'saved' }); });
       if (savedRoutes.length > 0) backupNeeded = true;
     } catch (err) {
       console.warn('Storage init failed:', err.message);
@@ -424,7 +457,7 @@
       const json = await Storage.exportLibrary({ places: getPlaces(), placeCategories: getCustomPlaceCategories() });
       const blob = new Blob([json], { type: 'application/json' });
       const url  = URL.createObjectURL(blob);
-      const date = new Date().toISOString().slice(0, 10);
+      const date = localDateStr();
       const a = Object.assign(document.createElement('a'), {
         href: url, download: `gpx-library-${date}.json`,
       });
@@ -451,7 +484,7 @@
           applyImportedPlaces(data.places, mode);
           applyImportedPlaceCategories(data.placeCategories, mode);
         });
-        savedRoutes = (await Storage.getAllRoutes()).map(r => ({ ...r, source: 'saved' }));
+        savedRoutes = (await Storage.getAllRoutes()).map(r => withDefaultFolder({ ...r, source: 'saved' }));
         if (mode === 'overwrite') pruneCollections(); // an overwrite can drop routes that sets still reference
         if (savedRoutes.length > 0) { backupNeeded = true; scheduleBackup(); }
         buildCategoryPills();
@@ -594,7 +627,7 @@
 
   async function saveUploadToLibrary(route) {
     try {
-      const folder = (route.folder && route.folder !== 'Uploads') ? route.folder : 'My Routes';
+      const folder = (route.folder && route.folder !== 'Uploads') ? route.folder : DEFAULT_FOLDER;
       const id = await Storage.saveRoute({
         name:        route.name,
         description: route.description || '',
@@ -658,12 +691,12 @@
         description: '',
         activity: null,
         tags: [],
-        folder: null,
+        folder: DEFAULT_FOLDER,
         gpxText,
       });
       savedRoutes.push({
         name, description: '', activity: null, tags: [],
-        folder: null, gpxText, id, source: 'saved', createdAt: new Date().toISOString(),
+        folder: DEFAULT_FOLDER, gpxText, id, source: 'saved', createdAt: new Date().toISOString(),
       });
       backupNeeded = true;
       scheduleBackup();
@@ -710,6 +743,8 @@
     clearStats();
     document.getElementById('chart-container').style.display = 'none';
     document.getElementById('weather-section').style.display = 'none';
+    resetTerrain();
+    resetTransit();
 
     document.getElementById('tc-action-bar').hidden = false;
     document.getElementById('tc-undo').disabled = true;
@@ -746,7 +781,7 @@
     }
   }
 
-  function renderTrackCreatorState({ status, waypoints, points, stats, error }) {
+  function renderTrackCreatorState({ status, waypoints, points, stats, error, warning }) {
     if (!trackCreatorActive) return;
 
     const statusEl = document.getElementById('tc-status');
@@ -763,7 +798,7 @@
     } else if (status === 'error') {
       statusEl.textContent = error || 'Routing error — try undoing the last point.';
     } else if (status === 'ok') {
-      statusEl.textContent = `${waypoints.length} point${waypoints.length !== 1 ? 's' : ''} placed`;
+      statusEl.textContent = `${waypoints.length} point${waypoints.length !== 1 ? 's' : ''} placed` + (warning ? ` · ${warning}` : '');
     } else if (waypoints.length > 0) {
       statusEl.textContent = `${waypoints.length} point${waypoints.length !== 1 ? 's' : ''} — click to add more`;
     } else {
@@ -811,7 +846,7 @@
 
     document.getElementById('tc-save').addEventListener('click', () => {
       if (!TrackCreator.hasRoute()) return;
-      const name = trackCreatorName || `New Track — ${new Date().toLocaleDateString()}`;
+      const name = trackCreatorName || `New Track — ${new Date().toLocaleDateString(I18n.locale())}`;
       const gpxText = TrackCreator.getGpxText(name, '');
       if (gpxText) {
         exitTrackCreatorMode();
@@ -928,9 +963,16 @@
     window.getSelection().addRange(range);
 
     let done = false;
+    // Each edit adds its own listeners; remove them when it ends, otherwise a stale
+    // keydown handler from an earlier edit turns Escape into a save on the next one.
+    function finish() {
+      done = true;
+      displayEl.removeEventListener('blur', commit);
+      displayEl.removeEventListener('keydown', onKey);
+    }
     function commit() {
       if (done) return;
-      done = true;
+      finish();
       const val = displayEl.textContent.trim();
       displayEl.removeAttribute('contenteditable');
       displayEl.classList.remove('is-content-editing');
@@ -939,18 +981,19 @@
     }
     function cancel() {
       if (done) return;
-      done = true;
+      finish();
       displayEl.removeAttribute('contenteditable');
       displayEl.classList.remove('is-content-editing');
       displayEl.textContent = currentValue;
     }
 
-    displayEl.addEventListener('blur', commit, { once: true });
-    displayEl.addEventListener('keydown', e => {
+    function onKey(e) {
       if (e.key === 'Escape') { e.preventDefault(); cancel(); displayEl.blur(); }
       if (e.key === 'Enter' && !multiline) { e.preventDefault(); commit(); displayEl.blur(); }
       if (e.key === 'Enter' && multiline && (e.metaKey || e.ctrlKey)) { e.preventDefault(); commit(); displayEl.blur(); }
-    });
+    }
+    displayEl.addEventListener('blur', commit);
+    displayEl.addEventListener('keydown', onKey);
   }
 
   // ── Upload zone ───────────────────────────────────────────────────────────────
@@ -1599,6 +1642,7 @@
       route.folder = newFolder;
       await Storage.saveRoute(route);
       backupNeeded = true;
+      scheduleBackup();
       renderFileTree();
     } catch (err) {
       console.error('Move error:', err);
@@ -1755,15 +1799,16 @@
   }
 
   // ── Numeric range search (distance, elevation gain, gradient, duration, speed) ─
-  // Tokens: >20km  <50km  >20km<50km  >1200m  >3%<6%  <1h  >10km/h
-  // Longest unit strings must precede their prefixes so the regex picks the right one.
-  const NUMERIC_FILTER_RE = /([<>])\s*(\d+(?:\.\d+)?)\s*(km\/h|kmh|mph|km|mi|ft|hrs|hr|h|m|%)/g;
+  // Tokens: >20km  <50km  >20km<50km  >1200m  >3%<6%  <1h  <30min  >10km/h
+  // Longest unit strings must precede their prefixes so the regex picks the right one,
+  // and a unit can't be followed by more letters (so "<30min" isn't read as "<30m" + "in").
+  const NUMERIC_FILTER_RE = /([<>])\s*(\d+(?:\.\d+)?)\s*(km\/h|kmh|mph|km|mins|min|mi|ft|hrs|hr|h|m|%)(?![a-z])/g;
 
   const NUMERIC_FILTER_METRIC = {
     km: 'distance', mi: 'distance',
     m: 'elevation', ft: 'elevation',
     '%': 'gradient',
-    h: 'duration', hr: 'duration', hrs: 'duration',
+    h: 'duration', hr: 'duration', hrs: 'duration', min: 'duration', mins: 'duration',
     'km/h': 'speed', kmh: 'speed', mph: 'speed',
   };
 
@@ -1775,6 +1820,7 @@
       case 'ft':  return value * FT_TO_M;
       case 'mph': return value * MI_TO_KM;
       case 'h': case 'hr': case 'hrs': return value * 3600;
+      case 'min': case 'mins': return value * 60;
       default: return value; // km, m, %, km/h, kmh
     }
   }
@@ -2292,32 +2338,6 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     });
   }
 
-  function applyPrivacyZone(xmlText) {
-    const zones = getPrivacyZones();
-    if (!zones.length) return { text: xmlText, removed: 0 };
-
-    const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
-    if (doc.querySelector('parsererror')) return { text: xmlText, removed: 0 };
-
-    const ns = 'http://www.topografix.com/GPX/1/1';
-    let els = Array.from(doc.getElementsByTagNameNS(ns, 'trkpt'));
-    if (!els.length) els = Array.from(doc.getElementsByTagName('trkpt'));
-
-    let removed = 0;
-    for (const el of els) {
-      const lat = parseFloat(el.getAttribute('lat'));
-      const lon = parseFloat(el.getAttribute('lon'));
-      if (!isNaN(lat) && !isNaN(lon) &&
-          zones.some(z => privacyHaversineKm(z.lat, z.lon, lat, lon) <= (z.radius || PRIVACY_RADIUS_DEFAULT))) {
-        el.parentNode.removeChild(el);
-        removed++;
-      }
-    }
-
-    if (!removed) return { text: xmlText, removed: 0 };
-    return { text: new XMLSerializer().serializeToString(doc), removed };
-  }
-
   // ── Privacy modal ──
 
   function openPrivacyModal() {
@@ -2349,10 +2369,10 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
       const radius     = _formatRadius(z.radius || PRIVACY_RADIUS_DEFAULT);
       return `<div class="privacy-zone-item">
         <span class="privacy-zone-icon">📍</span>
-        <span class="privacy-zone-name privacy-zone-name-editable" data-id="${z.id}" title="${escapeHtml(titleAttr)}">${escapeHtml(label)}</span>
+        <span class="privacy-zone-name privacy-zone-name-editable" data-id="${escapeHtml(z.id)}" title="${escapeHtml(titleAttr)}">${escapeHtml(label)}</span>
         <span class="privacy-zone-radius">${radius}</span>
-        <button class="privacy-zone-edit" data-id="${z.id}" title="Edit location/radius">✎</button>
-        <button class="privacy-zone-remove" data-id="${z.id}" title="Remove zone">✕</button>
+        <button class="privacy-zone-edit" data-id="${escapeHtml(z.id)}" title="Edit location/radius">✎</button>
+        <button class="privacy-zone-remove" data-id="${escapeHtml(z.id)}" title="Remove zone">✕</button>
       </div>`;
     }).join('');
     list.querySelectorAll('.privacy-zone-remove').forEach(btn => {
@@ -2684,6 +2704,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
 
   function savePlaces(places) {
     localStorage.setItem(PLACES_KEY, JSON.stringify(places));
+    scheduleBackup(); // places are part of the backup manifest
   }
 
   function addPlace(place) {
@@ -2829,8 +2850,8 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
       return `<div class="privacy-zone-item">
         <span class="privacy-zone-icon">${escapeHtml(cat.emoji)}</span>
         <span class="privacy-zone-name" title="${escapeHtml(cat.name)}">${escapeHtml(p.name || 'Unnamed place')}</span>
-        <button class="privacy-zone-edit" data-id="${p.id}" title="Edit place">✎</button>
-        <button class="privacy-zone-remove" data-id="${p.id}" title="Remove place">✕</button>
+        <button class="privacy-zone-edit" data-id="${escapeHtml(p.id)}" title="Edit place">✎</button>
+        <button class="privacy-zone-remove" data-id="${escapeHtml(p.id)}" title="Remove place">✕</button>
       </div>`;
     }).join('');
     list.querySelectorAll('.privacy-zone-remove').forEach(btn => {
@@ -2971,6 +2992,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     list.querySelectorAll('.place-cat-remove').forEach(btn => {
       armDeleteBtn(btn, () => {
         removePlaceCategory(btn.dataset.key);
+        scheduleBackup();
         renderPlaceCategoriesManager();
         renderPlaceCategorySelect();
         renderPlacesCategoryFilter();
@@ -3076,7 +3098,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     if (!route) return;
     document.getElementById('logbook-modal-hint').style.display = route.source === 'saved' ? 'none' : '';
     document.getElementById('logbook-add-row').style.display    = route.source === 'saved' ? '' : 'none';
-    document.getElementById('logbook-date-input').value  = new Date().toISOString().slice(0, 10);
+    document.getElementById('logbook-date-input').value  = localDateStr();
     document.getElementById('logbook-duration-input').value = '';
     document.getElementById('logbook-notes-input').value = '';
     document.getElementById('logbook-error').textContent = '';
@@ -3113,14 +3135,14 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
       const label = getLogbookEntryLabel(e);
       const durationStr = label === 'done' && e.durationSec ? GPXParser.formatDuration(e.durationSec) : '';
       return `
-      <div class="logbook-entry" data-id="${e.id}">
+      <div class="logbook-entry" data-id="${escapeHtml(e.id)}">
         <div class="logbook-entry-header">
           <span class="logbook-entry-date">${escapeHtml(e.date)}</span>
           <span class="logbook-entry-label logbook-entry-label--${label}">${escapeHtml(LOGBOOK_LABELS[label].text)}</span>
           ${durationStr ? `<span class="logbook-entry-duration">⏱ ${escapeHtml(durationStr)}</span>` : ''}
           <span class="logbook-entry-actions">
-            <button class="logbook-entry-edit" data-id="${e.id}" title="Edit">✎</button>
-            <button class="logbook-entry-remove" data-id="${e.id}" title="Delete">${SVG_TRASH}</button>
+            <button class="logbook-entry-edit" data-id="${escapeHtml(e.id)}" title="Edit">✎</button>
+            <button class="logbook-entry-remove" data-id="${escapeHtml(e.id)}" title="Delete">${SVG_TRASH}</button>
           </span>
         </div>
         <p class="logbook-entry-notes">${escapeHtml(e.notes || '')}</p>
@@ -3181,7 +3203,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     } else {
       addLogbookEntry(activeRouteId, date, notes, label, durationSec);
     }
-    document.getElementById('logbook-date-input').value  = new Date().toISOString().slice(0, 10);
+    document.getElementById('logbook-date-input').value  = localDateStr();
     document.getElementById('logbook-duration-input').value = '';
     document.getElementById('logbook-notes-input').value = '';
     setLogbookLabelGroupValue('done');
@@ -3223,18 +3245,26 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
   // saved as a route). Created lazily on first use via the same Storage path
   // every real route uses, then found again by its marker field — never by a
   // hardcoded id, since IndexedDB's autoIncrement isn't deterministic.
-  async function getOrCreateOtherRoute() {
+  // Two quick "Add activity" clicks both arrive before the first save finishes; share
+  // that one pending creation so only one "Other" route is ever made.
+  let otherRouteCreating = null;
+  function getOrCreateOtherRoute() {
     const existing = savedRoutes.find(r => r.isOtherRoute);
-    if (existing) return existing;
-    const id = await Storage.saveRoute({
-      name: 'Other', description: '', activity: null, tags: [], folder: null, gpxText: null, isOtherRoute: true,
-    });
-    const route = {
-      name: 'Other', description: '', activity: null, tags: [], folder: null, gpxText: null, isOtherRoute: true,
-      id, source: 'saved', createdAt: new Date().toISOString(),
-    };
-    savedRoutes.push(route);
-    return route;
+    if (existing) return Promise.resolve(existing);
+    if (!otherRouteCreating) {
+      otherRouteCreating = (async () => {
+        const id = await Storage.saveRoute({
+          name: 'Other', description: '', activity: null, tags: [], folder: null, gpxText: null, isOtherRoute: true,
+        });
+        const route = {
+          name: 'Other', description: '', activity: null, tags: [], folder: null, gpxText: null, isOtherRoute: true,
+          id, source: 'saved', createdAt: new Date().toISOString(),
+        };
+        savedRoutes.push(route);
+        return route;
+      })().finally(() => { otherRouteCreating = null; });
+    }
+    return otherRouteCreating;
   }
 
   function findOtherRoute() {
@@ -3269,9 +3299,8 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     hideDayPopover();
   }
 
-  const CALENDAR_MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'];
-  const CALENDAR_WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const CALENDAR_MONTH_NAMES = localMonthNames('long', true);
+  const CALENDAR_WEEKDAY_NAMES = localWeekdayNames(); // Monday first
 
   function renderCalendarMonth(year, month) {
     document.getElementById('calendar-month-label').textContent = `${CALENDAR_MONTH_NAMES[month]} ${year}`;
@@ -3290,7 +3319,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     const daysInMonth    = new Date(year, month + 1, 0).getDate();
     const leadingBlanks  = (firstOfMonth.getDay() + 6) % 7; // Monday-start
     const daysInPrevMonth = new Date(year, month, 0).getDate();
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = localDateStr();
 
     const cells = [];
     for (let i = leadingBlanks - 1; i >= 0; i--) {
@@ -3336,7 +3365,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
 
   function formatCalendarPopoverDate(dateStr) {
     const [y, m, d] = dateStr.split('-').map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    return new Date(y, m - 1, d).toLocaleDateString(I18n.locale(), { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
   }
 
   function truncateNotes(notes, max = 60) {
@@ -3388,6 +3417,11 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     document.getElementById('stats-modal').style.display = 'none';
     hideDayPopover();
 
+    // Already showing this route (Calendar/Stats are scoped to it while it's open):
+    // just close the modal. loadRoute() would treat it as a second click and switch
+    // to the all-routes overview instead.
+    if (route.id === activeRouteId && !overviewMode) return;
+
     let li = document.querySelector(`.route-item[data-id="${route.id}"]`);
     if (!li) {
       searchQuery = '';
@@ -3426,7 +3460,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
 
   function openManualActivityModal() {
     document.getElementById('manual-activity-select').value = Object.keys(ACTIVITIES)[0] || '';
-    document.getElementById('manual-activity-date-input').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('manual-activity-date-input').value = localDateStr();
     document.getElementById('manual-activity-duration-input').value = '';
     document.getElementById('manual-activity-distance-input').value = '';
     document.getElementById('manual-activity-elevation-input').value = '';
@@ -3442,8 +3476,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     document.getElementById('manual-activity-modal').style.display = 'none';
   }
 
-  const MANUAL_ACTIVITY_MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December'];
+  const MANUAL_ACTIVITY_MONTH_NAMES = localMonthNames('long', true);
 
   // Entries are grouped by year, then by month within each year — so the
   // list stays navigable indefinitely: only the current year's months are
@@ -3485,12 +3518,12 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
       const dur   = e.durationSec ? GPXParser.formatDuration(e.durationSec) : null;
       const summary = [dist, elev ? `+${elev}` : null, dur].filter(Boolean).join(' · ');
       return `
-      <div class="logbook-entry" data-id="${e.id}">
+      <div class="logbook-entry" data-id="${escapeHtml(e.id)}">
         <div class="logbook-entry-header">
           <span class="logbook-entry-date">${escapeHtml(e.date)}</span>
           <span class="logbook-entry-actions">
-            <button class="logbook-entry-edit" data-id="${e.id}" title="Edit">✎</button>
-            <button class="logbook-entry-remove" data-id="${e.id}" title="Delete">${SVG_TRASH}</button>
+            <button class="logbook-entry-edit" data-id="${escapeHtml(e.id)}" title="Edit">✎</button>
+            <button class="logbook-entry-remove" data-id="${escapeHtml(e.id)}" title="Delete">${SVG_TRASH}</button>
           </span>
         </div>
         <p class="logbook-entry-notes">${emoji} ${escapeHtml(name)}${summary ? ' — ' + escapeHtml(summary) : ''}</p>
@@ -3552,7 +3585,16 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     });
   }
 
+  // Ignore a second click while the first save is still running (it would add the
+  // activity twice).
+  let manualActivitySaving = false;
   async function handleManualActivitySave() {
+    if (manualActivitySaving) return;
+    manualActivitySaving = true;
+    try { await saveManualActivity(); } finally { manualActivitySaving = false; }
+  }
+
+  async function saveManualActivity() {
     const btn      = document.getElementById('manual-activity-add-btn');
     const errorEl   = document.getElementById('manual-activity-error');
     const activity  = document.getElementById('manual-activity-select').value;
@@ -3591,7 +3633,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
       saveRouteLogbook(otherRoute.id, entries);
     }
 
-    document.getElementById('manual-activity-date-input').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('manual-activity-date-input').value = localDateStr();
     document.getElementById('manual-activity-duration-input').value = '';
     document.getElementById('manual-activity-distance-input').value = '';
     document.getElementById('manual-activity-elevation-input').value = '';
@@ -3606,7 +3648,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
   // (asking for the actual duration), declining removes the entry entirely.
 
   function findOverduePlannedEntries() {
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = localDateStr();
     return getLogbookEntriesForScope(null)
       .filter(e => e.label === 'planned' && e.date && e.date < todayStr);
   }
@@ -3895,7 +3937,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     });
   }
 
-  const MONTH_SHORT_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const MONTH_SHORT_NAMES = localMonthNames('short', true);
 
   // Nav label + bucket keys/labels for the "Activity over time" chart, one
   // per period mode: days in the viewed month, months in the viewed year,
@@ -4129,14 +4171,22 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
   }
   function clearPat()  { sessionStorage.removeItem(PAT_KEY); localStorage.removeItem(PAT_KEY); }
 
+  // Scopes of a classic token (ghp_…), from X-OAuth-Scopes. Fine-grained tokens
+  // (github_pat_…) don't send that header at all, so null = "can't tell, don't block";
+  // a missing permission then shows up as an error from the actual request.
+  function classicTokenScopes(resp) {
+    const header = resp.headers.get('X-OAuth-Scopes');
+    return header === null ? null : header.split(',').map(s => s.trim());
+  }
+
   async function validatePat(pat) {
     const resp = await fetch('https://api.github.com/user', {
       headers: { Authorization: 'token ' + pat, Accept: 'application/vnd.github+json' },
     });
     if (resp.status === 401) throw new Error('Invalid token — authentication failed.');
     if (!resp.ok) throw new Error('GitHub API error (' + resp.status + ')');
-    const scopes = (resp.headers.get('X-OAuth-Scopes') || '').split(',').map(s => s.trim());
-    if (!scopes.includes('gist')) throw new Error('Token missing "gist" scope. Create a token with the gist scope enabled.');
+    const scopes = classicTokenScopes(resp);
+    if (scopes && !scopes.includes('gist')) throw new Error('Token missing "gist" scope. Create a token with the gist scope enabled.');
   }
 
   async function createGist(gpxText, routeName) {
@@ -4549,25 +4599,25 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     return els.map(el => ({
       lat: parseFloat(el.getAttribute('lat')),
       lon: parseFloat(el.getAttribute('lon')),
-    })).filter(p => !isNaN(p.lat) && !isNaN(p.lon));
+    })).filter(p => isFinite(p.lat) && isFinite(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180); // same rule as GPXParser / trimGpxToRange
   }
 
   function _isInAnyZone(lat, lon, zones) {
     return zones.some(z => privacyHaversineKm(z.lat, z.lon, lat, lon) <= (z.radius || PRIVACY_RADIUS_DEFAULT));
   }
 
+  // { startIdx, endIdx, allPrivate } — only the start and end are trimmed, never mid-route.
   function _findTrimPoints(trackPoints, zones) {
-    let startIdx = 0;
-    for (let i = 0; i < trackPoints.length; i++) {
-      if (!_isInAnyZone(trackPoints[i].lat, trackPoints[i].lon, zones)) { startIdx = i; break; }
-      if (i === trackPoints.length - 1) startIdx = 0;
-    }
-    let endIdx = trackPoints.length - 1;
-    for (let i = trackPoints.length - 1; i >= 0; i--) {
-      if (!_isInAnyZone(trackPoints[i].lat, trackPoints[i].lon, zones)) { endIdx = i; break; }
-      if (i === 0) endIdx = trackPoints.length - 1;
-    }
-    return { startIdx, endIdx };
+    return findPrivacyTrim(trackPoints, (lat, lon) => _isInAnyZone(lat, lon, zones));
+  }
+
+  // Asked when every track point is inside a privacy zone, so trimming would leave nothing.
+  function _confirmShareAllPrivate(action) {
+    return Util.confirmDialog(
+      'This route is entirely inside a privacy zone',
+      'Trimming the start and end would leave nothing to ' + action + '. ' +
+      'Do you want to ' + action + ' the full route anyway, including the parts inside your privacy zones?',
+      action === 'send' ? 'Send full route anyway' : 'Share full route anyway');
   }
 
   function _nearestTrackIdx(lat, lon, minIdx, maxIdx) {
@@ -4594,8 +4644,8 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     const infoEl   = document.getElementById('share-trim-info');
     if (removed > 0) {
       infoEl.textContent = trimPickerMode === 'edit'
-        ? `Trimming ${removed.toLocaleString()} point${removed === 1 ? '' : 's'}`
-        : `Hiding ${removed.toLocaleString()} point${removed === 1 ? '' : 's'} near privacy zones`;
+        ? `Trimming ${removed.toLocaleString(I18n.locale())} point${removed === 1 ? '' : 's'}`
+        : `Hiding ${removed.toLocaleString(I18n.locale())} point${removed === 1 ? '' : 's'} near privacy zones`;
       infoEl.style.display = '';
     } else {
       infoEl.textContent = '';
@@ -4986,7 +5036,11 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     if (zones.length > 0) {
       const trackPoints = parseTrackPoints(currentGpxText);
       if (trackPoints.length > 0) {
-        const { startIdx, endIdx } = _findTrimPoints(trackPoints, zones);
+        const { startIdx, endIdx, allPrivate } = _findTrimPoints(trackPoints, zones);
+        if (allPrivate) {
+          if (await _confirmShareAllPrivate('share')) await doShare(currentGpxText, { full: true });
+          return;
+        }
         if (startIdx > 0 || endIdx < trackPoints.length - 1) {
           openShareTrimPicker(trackPoints, startIdx, endIdx);
           return;
@@ -4996,7 +5050,8 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     await doShare(currentGpxText);
   }
 
-  async function doShare(gpxSource) {
+  // full: true = the user explicitly chose to share everything, so no privacy filtering.
+  async function doShare(gpxSource, { full = false } = {}) {
     const btn   = document.getElementById('btn-share-route');
     const label = document.getElementById('btn-share-label');
     btn.disabled = true;
@@ -5005,6 +5060,13 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     try {
       const origCount   = (currentGpxText.match(/<trkpt/g) || []).length;
       const sourceCount = (gpxSource.match(/<trkpt/g) || []).length;
+      const zones       = full ? [] : getPrivacyZones();
+      let wptRemoved    = 0;
+      if (zones.length) {
+        const stripped = stripPrivateExtras(gpxSource, (lat, lon) => _isInAnyZone(lat, lon, zones));
+        gpxSource  = stripped.text;
+        wptRemoved = stripped.waypointsRemoved;
+      }
       const gpxToShare  = simplifyGpxForSharing(gpxSource);
       const finalCount  = (gpxToShare.match(/<trkpt/g) || []).length;
       const privRemoved = origCount - sourceCount;
@@ -5012,8 +5074,10 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
       const msgs = [];
       if (privRemoved > 0)
         msgs.push(`${privRemoved} point${privRemoved === 1 ? '' : 's'} removed near privacy zones.`);
+      if (wptRemoved > 0)
+        msgs.push(`${wptRemoved} waypoint${wptRemoved === 1 ? '' : 's'} inside privacy zones hidden.`);
       if (sourceCount !== finalCount)
-        msgs.push(`Track simplified from ${sourceCount.toLocaleString()} to ${finalCount.toLocaleString()} points for sharing.`);
+        msgs.push(`Track simplified from ${sourceCount.toLocaleString(I18n.locale())} to ${finalCount.toLocaleString(I18n.locale())} points for sharing.`);
       const simplifyInfo = msgs.length ? msgs.join(' ') : null;
 
       const routeName = document.getElementById('route-name').textContent || 'Shared Route';
@@ -5103,9 +5167,27 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     document.getElementById('share-modal').style.display = 'none';
   }
 
+  // Same privacy rule as Share, applied automatically: trim the start/end inside zones
+  // and hide waypoints inside zones. Returns null if the user cancels.
+  async function _gpxForGpsSend() {
+    const zones = getPrivacyZones();
+    if (!zones.length) return currentGpxText;
+    const isPrivate = (lat, lon) => _isInAnyZone(lat, lon, zones);
+    const trackPoints = parseTrackPoints(currentGpxText);
+    let gpx = currentGpxText;
+    if (trackPoints.length > 0) {
+      const { startIdx, endIdx, allPrivate } = _findTrimPoints(trackPoints, zones);
+      if (allPrivate) return (await _confirmShareAllPrivate('send')) ? currentGpxText : null;
+      if (startIdx > 0 || endIdx < trackPoints.length - 1) gpx = trimGpxToRange(gpx, startIdx, endIdx);
+    }
+    return stripPrivateExtras(gpx, isPrivate).text;
+  }
+
   async function sendToGpsQr() {
     if (!currentGpxText) return;
     if (!getPat()) { openPatModal(); return; }
+    const gpxForGps = await _gpxForGpsSend();
+    if (gpxForGps === null) return;
 
     const modal = document.getElementById('gps-qr-modal');
     const qrEl  = document.getElementById('gps-qr');
@@ -5119,7 +5201,6 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
 
     try {
       const routeName  = document.getElementById('route-name').textContent || 'GPX Route';
-      const { text: gpxForGps } = applyPrivacyZone(currentGpxText);
       const { id }     = await createGist(gpxForGps, routeName);
       const qrTarget   = window.location.origin + window.location.pathname + '?gpx-send=' + id;
 
@@ -5353,6 +5434,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
 
   let backupTimer      = null;
   let backupInProgress = false;
+  let backupRerun      = false; // a change arrived while a backup was running
   let lastBackupAt     = (() => {
     const v = localStorage.getItem(BACKUP_LAST_KEY);
     return v ? new Date(v) : null;
@@ -5453,14 +5535,16 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
   async function pushLibraryBackup() {
     const repo = getBackupRepo();
     const pat  = getPat();
-    if (!repo || !pat || backupInProgress) return;
+    if (!repo || !pat) return;
+    if (backupInProgress) { backupRerun = true; return; }
 
     backupInProgress = true;
+    backupRerun = false;
     updateBackupStatus('syncing');
 
     try {
       const headers = { Authorization: 'token ' + pat, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' };
-      const day     = new Date().toISOString().slice(0, 10);
+      const day     = localDateStr();
 
       await Storage.ensureUids();
       const local = new Map(); // uid → { name, text, hash }
@@ -5474,6 +5558,13 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
       const remoteIndex = new Map(); // uid → hash, as currently stored in the repo
       if (remoteManifest) {
         for (const r of JSON.parse(remoteManifest.text).routes || []) remoteIndex.set(r.uid, r.hash);
+      }
+      // A new/cleared browser has an empty library: pushing it would delete every
+      // route (and the places) in the repo. Refuse, so the user can import first.
+      if (local.size === 0 && remoteIndex.size > 0) {
+        throw new Error('Your library here is empty, but the GitHub backup has ' + remoteIndex.size +
+          ' route(s). Backup was skipped so they are not deleted. Use "Import from GitHub" to restore them, ' +
+          'or delete the backup files in the repository if you really want to start over.');
       }
 
       const places          = getPlaces();
@@ -5514,7 +5605,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
 
       lastBackupAt = new Date();
       localStorage.setItem(BACKUP_LAST_KEY, lastBackupAt.toISOString());
-      backupNeeded = false;
+      if (!backupRerun) backupNeeded = false;
       setLastBackupError(null);
       updateBackupStatus('ok');
     } catch (err) {
@@ -5529,6 +5620,8 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
       updateBackupStatus('error');
     } finally {
       backupInProgress = false;
+      // The snapshot above predates any change made mid-backup, so back up again.
+      if (backupRerun) { backupRerun = false; scheduleBackup(); }
     }
   }
 
@@ -5548,6 +5641,13 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     if (!repo) { el.style.display = 'none'; return; }
     el.style.display = 'inline-flex';
     el.title = '';
+    if (!getPat()) {
+      el.textContent = '⚠ Backup paused — re-enter token';
+      el.className = 'backup-status error';
+      el.title = 'Your GitHub token was not remembered on this device, so automatic backups are not running. ' +
+        'Click to enter it again (tick "remember" to keep it).';
+      return;
+    }
     if (state === 'ok') {
       el.textContent = '✓ Backed up ' + (lastBackupAt ? formatBackupAge(lastBackupAt) : '');
       el.className = 'backup-status ok';
@@ -5584,7 +5684,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     const lastErrEl = document.getElementById('backup-last-error');
     const lastErr    = getLastBackupError();
     if (lastErr) {
-      lastErrEl.textContent = 'Last backup failed (' + new Date(lastErr.at).toLocaleString() + '): ' + lastErr.message;
+      lastErrEl.textContent = 'Last backup failed (' + new Date(lastErr.at).toLocaleString(I18n.locale()) + '): ' + lastErr.message;
       lastErrEl.style.display = 'block';
     } else {
       lastErrEl.style.display = 'none';
@@ -5643,8 +5743,8 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
         headers: { Authorization: 'token ' + pat, Accept: 'application/vnd.github+json' },
       });
       if (userResp.status === 401) throw new Error('Token is invalid — please re-enter it via "Change GitHub token".');
-      const scopes = (userResp.headers.get('X-OAuth-Scopes') || '').split(',').map(s => s.trim());
-      if (!scopes.includes('repo')) {
+      const scopes = classicTokenScopes(userResp);
+      if (scopes && !scopes.includes('repo')) {
         throw new Error('Token is missing the "repo" scope. Create a new token with repo + gist scopes enabled.');
       }
 
@@ -5751,6 +5851,8 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
       MapManager.showRoute(parsed.points, parsed.stats, parsed.waypoints);
       renderElevationChart(parsed.points, parsed.stats, parsed.waypoints);
       loadWeatherForecast(parsed.points);
+      loadTerrain(parsed.points, parsed.stats);
+      loadTransit(parsed.points);
 
       // On mobile: close the sidebar and collapse the bottom sheet to peek mode
       if (isMobile()) {
@@ -5840,6 +5942,10 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     document.getElementById('weather-days').innerHTML = '';
     document.getElementById('weather-hourly').style.display = 'none';
     document.getElementById('weather-location').textContent = '';
+    document.getElementById('weather-mountain').innerHTML = '';
+    weatherGen++;
+    resetTerrain();
+    resetTransit();
   }
 
   // ── Editable stat cards (Duration ↔ Speed) ───────────────────────────────────
@@ -6021,12 +6127,13 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
   function buildGradientSections(profile) {
     const runs = [];
     let current = null;
+    // Direction from the slope over ~100 m around each step, not the step alone (see
+    // RouteInfo.stepDirections): a steady climb stays one section even when the
+    // elevations jitter or come from a stepped terrain model (drawn tracks).
+    const dirs = RouteInfo.stepDirections(profile);
 
     for (let i = 1; i < profile.length; i++) {
-      const dElev = profile[i].ele - profile[i - 1].ele;
-      const dDist = (profile[i].dist - profile[i - 1].dist) * 1000; // km → m
-      const grad  = dDist > 0.5 ? (dElev / dDist) * 100 : 0;
-      const direction = grad > 0.5 ? 'up' : grad < -0.5 ? 'down' : 'flat';
+      const direction = dirs[i];
 
       if (!current || current.direction !== direction) {
         if (current) runs.push(current);
@@ -6118,11 +6225,14 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
         const y1 = yScale.getPixelForValue(Math.round(profile[i].ele       * eFactor));
 
         ctx.fillStyle = gradientSegmentColor(sectionGradientAt[i]);
+        // Overlap the next band by 1px: abutting anti-aliased edges otherwise leave a
+        // faint light hairline between bands of the same colour.
+        const x1o = i < profile.length - 1 ? x1 + 1 : x1;
         ctx.beginPath();
         ctx.moveTo(x0, yBase);
         ctx.lineTo(x0, y0);
-        ctx.lineTo(x1, y1);
-        ctx.lineTo(x1, yBase);
+        ctx.lineTo(x1o, y1);
+        ctx.lineTo(x1o, yBase);
         ctx.closePath();
         ctx.fill();
       }
@@ -6320,8 +6430,166 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
 
   // ── Weather forecast (Open-Meteo, no API key required) ───────────────────────
 
+  let weatherGen = 0; // bumped per route; a slow forecast for an old route is ignored
+
+  // ── Avalanche danger (EAWS) for the regions the route crosses ──
+  // Runs for routes reaching 1000 m+. The ratings exist only while services publish
+  // (the snow season), so outside it there is simply nothing to show.
+  async function loadAvalanche(gen, points, high) {
+    const w = currentWeatherData;
+    try {
+      const nr = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${high.lat.toFixed(4)}&lon=${high.lon.toFixed(4)}&zoom=10`,
+                             { headers: { 'Accept-Language': 'en' } });
+      const addr = (await nr.json()).address || {};
+      const today = w.daily.time[0];
+      // An empty shared feed (off season, or down) still lets ICGC's bulletin through.
+      const todayRatings = (await Avalanche.loadRatings(today)) || {};
+      // A few dozen points along the route, plus the high point itself.
+      const step = Math.max(1, Math.floor(points.length / 40));
+      const sample = points.filter((_, i) => i % step === 0).concat([high]);
+      const [regions, names] = await Promise.all([
+        Avalanche.findRegions({ countryCode: addr.country_code, iso4: addr['ISO3166-2-lvl4'] }, sample, todayRatings),
+        Avalanche.loadNames(),
+      ]);
+      if (gen !== weatherGen || currentWeatherData !== w || !regions.length) return;
+      // Catalonia (ICGC) isn't in the shared feed: read its own bulletin; and find each
+      // region's official bulletin page for the "read the full bulletin" link.
+      const [icgc, links] = await Promise.all([
+        regions.some(id => Avalanche.icgcZoneFor(id)) ? Avalanche.loadIcgc(today) : Promise.resolve(null),
+        Promise.all(regions.map(id => Avalanche.providerWebsite(today, id).catch(() => null))),
+      ]);
+      if (gen !== weatherGen || currentWeatherData !== w) return;
+      w.avalanche = { regions, names, icgc, links: Object.fromEntries(regions.map((id, i) => [id, links[i]])), byDate: { [today]: todayRatings } };
+      // Tomorrow's bulletin is usually out by the evening; later days don't exist yet.
+      const tomorrow = w.daily.time[1];
+      if (tomorrow) w.avalanche.byDate[tomorrow] = await Avalanche.loadRatings(tomorrow);
+      if (gen !== weatherGen || currentWeatherData !== w) return;
+      renderWeatherDays(w.daily);
+    } catch (_) { /* avalanche info is a bonus */ }
+  }
+
+  // Rated / unrated regions on the route for one date, or null when no bulletin covers it.
+  function avalancheForDate(dateStr) {
+    const a = currentWeatherData && currentWeatherData.avalanche;
+    if (!a) return null;
+    const ratings = a.byDate[dateStr] || null;
+    // EAWS rating first; for Catalan zones missing from it, ICGC's own bulletin.
+    const ratingOf = id => {
+      const r = ratings ? Avalanche.ratingFor(ratings, id) : null;
+      if (r) return r;
+      const zone = a.icgc && a.icgc[Avalanche.icgcZoneFor(id)];
+      return zone ? Avalanche.icgcRatingFor(zone, dateStr) : null;
+    };
+    const all = a.regions.map(id => ({ id, name: a.names[id] || id, link: a.links[id] || null, r: ratingOf(id) }));
+    if (!ratings && !all.some(x => x.r)) return null; // no bulletin covers this day yet
+    const rated = all.filter(x => x.r && x.r.max > 0);
+    const unrated = all.filter(x => !x.r || !x.r.max);
+    return { rated: rated.sort((x, y) => y.r.max - x.r.max), unrated, max: rated.reduce((m, x) => Math.max(m, x.r.max), 0) };
+  }
+
+  // ── Air quality & pollen (optional; off by default) ──
+  const AIR_PREF_KEY = 'gpxlib-air-quality';
+  const airQualityEnabled = () => infoOn('air');
+
+  // ── Info toggles (icon row in the forecast header) ──
+  // Each shows/hides one kind of route information, so the details panel only holds
+  // what you asked for. Mountain conditions start on (they carry the safety
+  // warnings); everything else starts off. Choices are remembered.
+  const INFO_PREF_KEY = 'gpxlib-info-toggles';
+  const INFO_DEFAULTS = { mountain: true, air: false, terrain: false, water: false, huts: false, crossings: false, access: false, transit: false };
+  function infoPrefs() {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(INFO_PREF_KEY) || '{}'); } catch (_) {}
+    if (!('air' in saved) && localStorage.getItem(AIR_PREF_KEY) === '1') saved.air = true; // the old checkbox
+    return { ...INFO_DEFAULTS, ...saved };
+  }
+  function infoOn(id) { return !!infoPrefs()[id]; }
+  function setInfo(id, on) {
+    localStorage.setItem(INFO_PREF_KEY, JSON.stringify({ ...infoPrefs(), [id]: on }));
+  }
+  // Toggles that depend on the (on-demand) terrain analysis.
+  const TERRAIN_INFOS = ['terrain', 'water', 'crossings', 'access'];
+
+  // Hover/focus legend for each icon: name, then a one-line description.
+  const INFO_TIPS = {
+    mountain:  ['Mountain conditions', 'Freezing level, snow, storms, avalanche danger, wind, UV, visibility and daylight'],
+    air:       ['Air & pollen', 'Air quality index and pollen levels (pollen: Europe only, ~3 days ahead)'],
+    terrain:   ['Terrain', 'Surfaces along the route and its hardest hiking grade'],
+    water:     ['Water', 'Drinking water, springs and water points, shown on the map'],
+    huts:      ['Huts & shelters', 'Staffed and unstaffed huts and shelters near the route, with places and facilities (refuges.info + OpenStreetMap). Click one on the map for details'],
+    crossings: ['Water crossings', 'Fords and unbridged streams, with river flow this week'],
+    access:    ['Access restrictions', 'Closed, private or seasonal paths on the route'],
+    transit:   ['Public transport', 'Connections to the start, or back from the end'],
+  };
+
+  function syncInfoToggleButtons() {
+    const result = terrainState && terrainState.result;
+    const counts = result ? { crossings: result.crossings.length, access: result.restrictions.length } : {};
+    if (terrainState && (result || (hutsState && hutsState.items))) {
+      counts.water = routeWater().length;
+      counts.huts = routeHuts().length;
+    }
+    document.querySelectorAll('.info-toggle').forEach(btn => {
+      const id = btn.dataset.info, on = infoOn(id);
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', String(on));
+      const [name, desc] = INFO_TIPS[id] || [btn.getAttribute('aria-label'), ''];
+      btn.dataset.tipName = (on ? t('{name} — shown', { name: t(name) }) : t('{name} — hidden', { name: t(name) })) +
+        (counts[id] != null ? ' · ' + tn('{n} on this route', '{n} on this route', counts[id]) : '');
+      btn.dataset.tipDesc = t(desc);
+      btn.dataset.tipHint = on ? t('Click to hide') : t('Click to show');
+      btn.removeAttribute('title'); // the styled legend replaces the slow native tooltip
+      let badge = btn.querySelector('.it-count');
+      const n = counts[id];
+      if (n == null) { if (badge) badge.remove(); return; }
+      if (!badge) { badge = document.createElement('span'); badge.className = 'it-count'; btn.appendChild(badge); }
+      badge.textContent = n;
+    });
+  }
+
+  function onInfoToggle(id) {
+    const on = !infoOn(id);
+    setInfo(id, on);
+    syncInfoToggleButtons();
+    if (id === 'mountain' || id === 'air') {
+      if (!currentWeatherData) return;
+      if (id === 'air' && on && !currentWeatherData.air) loadAirQuality(weatherGen);
+      renderWeatherDays(currentWeatherData.daily);
+    } else if (id === 'transit') {
+      applyTransitVisibility();
+    } else if (id === 'huts') {
+      applyPoiMarkers();
+      syncInfoToggleButtons();
+    } else {
+      applyTerrainVisibility();
+    }
+  }
+
+  async function loadAirQuality(gen) {
+    const w = currentWeatherData;
+    if (!w || w.air) return;
+    w.air = 'loading';
+    try {
+      const params = new URLSearchParams({
+        latitude: w.airLat.toFixed(4), longitude: w.airLon.toFixed(4), timezone: 'auto', forecast_days: 5,
+        hourly: 'european_aqi,european_aqi_pm2_5,european_aqi_pm10,european_aqi_nitrogen_dioxide,european_aqi_ozone,' +
+                AirSea.POLLEN_KEYS.join(','),
+      });
+      const r = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?${params}`);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      if (gen !== weatherGen || currentWeatherData !== w) return;
+      w.air = d.hourly;
+    } catch (_) {
+      if (gen !== weatherGen || currentWeatherData !== w) return;
+      w.air = 'error';
+    }
+    renderWeatherDays(w.daily);
+  }
+
   async function loadWeatherForecast(points) {
     if (!points || !points.length) return;
+    const gen = ++weatherGen;
 
     // Use geographic centroid for better accuracy across the whole route
     const lat = points.reduce((s, p) => s + p.lat, 0) / points.length;
@@ -6334,7 +6602,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
 
     section.style.display   = 'block';
     hourlyEl.style.display  = 'none';
-    daysEl.innerHTML = '<p class="weather-loading">Loading forecast…</p>';
+    daysEl.innerHTML = `<p class="weather-loading">${escapeHtml(t('Loading forecast…'))}</p>`;
     locEl.textContent = '';
 
     // Location name via Nominatim (zoom 10 → municipality level)
@@ -6357,24 +6625,730 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
       const params = new URLSearchParams({
         latitude:      lat.toFixed(4),
         longitude:     lon.toFixed(4),
-        daily:         'weathercode,temperature_2m_max,temperature_2m_min,precipitation_sum,windspeed_10m_max',
-        hourly:        'temperature_2m,apparent_temperature,precipitation_probability,weathercode,windspeed_10m',
+        daily:         'weathercode,temperature_2m_max,temperature_2m_min,precipitation_sum,windspeed_10m_max,' +
+                       'wind_gusts_10m_max,snowfall_sum,sunrise,sunset',
+        hourly:        'temperature_2m,apparent_temperature,precipitation_probability,weathercode,windspeed_10m,' +
+                       'wind_gusts_10m,cape,freezing_level_height,snow_depth,is_day,uv_index,visibility',
         timezone:      'auto',
         forecast_days: 7,
       });
       const wr = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
       if (!wr.ok) throw new Error('HTTP ' + wr.status);
       const wd = await wr.json();
-      currentWeatherData = { daily: wd.daily, hourly: wd.hourly };
+      if (gen !== weatherGen) return; // another route was opened meanwhile
+      const high = MountainWeather.highPoint(points);
+      currentWeatherData = { daily: wd.daily, hourly: wd.hourly, baseElevation: wd.elevation, high, summit: null, ensemble: null,
+                             air: null, airLat: lat, airLon: lon };
       renderWeatherDays(currentWeatherData.daily);
+      if (airQualityEnabled()) loadAirQuality(gen);
+      if (high && high.ele >= Avalanche.MIN_HIGH_POINT_M) loadAvalanche(gen, points, high);
+
+      // Forecast confidence: an ensemble runs the same forecast many times with small
+      // variations; how much the runs agree is how sure the forecast is. ICON's
+      // ensemble (40 runs, ~13 km grid over Europe) is used because it agrees with the
+      // main forecast here; ECMWF's coarser 51-run ensemble can tell a different story
+      // in mountain valleys (e.g. 3 mm of rain vs 0 mm on the same day), which would
+      // contradict the cards. ~150 KB for the week, loaded in the background.
+      (async () => {
+        try {
+          const ep = new URLSearchParams({
+            latitude: lat.toFixed(4), longitude: lon.toFixed(4), models: 'icon_seamless',
+            hourly: 'temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m',
+            timezone: 'auto', forecast_days: 7,
+          });
+          const er = await fetch(`https://ensemble-api.open-meteo.com/v1/ensemble?${ep}`);
+          if (!er.ok) throw new Error('HTTP ' + er.status);
+          const ed = await er.json();
+          if (gen !== weatherGen || !currentWeatherData) return;
+          currentWeatherData.ensemble = ed.hourly;
+          renderWeatherDays(currentWeatherData.daily);
+        } catch (_) { /* confidence is a bonus; the forecast stays */ }
+      })();
+
+      // Second forecast at the route's high point, at its real altitude (Open-Meteo
+      // adjusts temperature for the given elevation). Skipped on routes that stay
+      // near the ground height of the main forecast: it would repeat the same numbers.
+      if (MountainWeather.needsSummitForecast(high, wd.elevation)) {
+        try {
+          const sp = new URLSearchParams({
+            latitude: high.lat.toFixed(4), longitude: high.lon.toFixed(4), elevation: Math.round(high.ele),
+            daily: 'temperature_2m_max,temperature_2m_min,snowfall_sum',
+            hourly: 'temperature_2m,snow_depth',
+            timezone: 'auto', forecast_days: 7,
+          });
+          const sr = await fetch(`https://api.open-meteo.com/v1/forecast?${sp}`);
+          if (!sr.ok) throw new Error('HTTP ' + sr.status);
+          const sd = await sr.json();
+          if (gen !== weatherGen) return;
+          currentWeatherData.summit = { daily: sd.daily, hourly: sd.hourly, elevation: sd.elevation };
+          renderWeatherDays(currentWeatherData.daily);
+        } catch (_) { /* the summit view is a bonus; the main forecast stays */ }
+      }
     } catch (err) {
-      daysEl.innerHTML = '<p class="weather-error">Could not load forecast.</p>';
+      daysEl.innerHTML = `<p class="weather-error">${escapeHtml(t('Could not load forecast.'))}</p>`;
     }
+  }
+
+
+  // ── Terrain: surfaces, water crossings, restrictions (js/terrain.js) ─────────
+  // Runs on demand (the free Overpass server can take ~30–60 s), then the result is
+  // cached per track geometry, so reopening the route shows it instantly.
+
+  const TERRAIN_MAP_PREF_KEY = 'gpxlib-terrain-map';
+  let terrainGen   = 0;    // bumped on every route change; stale async results are dropped
+  let terrainState = null; // { points, cum, result }
+
+  function resetTerrain() {
+    terrainGen++;
+    terrainState = null;
+    const section = document.getElementById('terrain-section');
+    if (!section) return;
+    section.style.display = 'none';
+    document.getElementById('terrain-body').innerHTML = '';
+    MapManager.clearTerrainOverlay();
+    MapManager.clearPoiMarkers();
+    resetHuts();
+    syncInfoToggleButtons();
+    closeRouteInfo();
+  }
+
+  function loadTerrain(points, stats) {
+    resetTerrain();
+    if (!points || points.length < 2 || !stats || !stats.cumulativeDistances) return;
+    terrainState = { points, cum: stats.cumulativeDistances, result: Terrain.getCached(points) };
+    applyTerrainVisibility();
+  }
+
+  // Shows what the terrain toggles ask for: the panel blocks (🛣️ 🏞️ 🚧), the map
+  // markers (🚰), or the "Analyse terrain" prompt when none of it has been fetched.
+  function applyTerrainVisibility() {
+    syncInfoToggleButtons();
+    renderRouteInfo(); // the ℹ️ card shows surface/type from the same analysis
+    const section = document.getElementById('terrain-section');
+    if (!section) return;
+    if (!terrainState) { section.style.display = 'none'; return; }
+    const wanted = TERRAIN_INFOS.filter(infoOn);
+    const result = terrainState.result;
+    const panelWanted = wanted.some(id => id !== 'water');
+    if (!wanted.length || (result && !panelWanted)) {
+      section.style.display = 'none';
+      MapManager.clearTerrainOverlay();
+    } else {
+      section.style.display = 'block';
+      if (result) renderTerrain(result, terrainGen); else if (!terrainState.running) renderTerrainPrompt();
+    }
+    applyPoiMarkers();
+  }
+
+  // ── ℹ️ Route info card: steepness bands, road surface, road type, hiking grade ──
+
+  let routeInfoOpen = false;
+
+  // Short distances in m (ft), longer ones in km (mi), like "217 m" / "4.4 km".
+  function fmtStretch(m) {
+    if (units === 'imperial') {
+      const ft = m * M_TO_FT;
+      return ft < 1000 ? `${Math.round(ft / 10) * 10} ft` : `${fmtNum(m / 1000 * KM_TO_MI, 1)} mi`;
+    }
+    return m < 1000 ? `${Math.round(m)} m` : `${fmtNum(m / 1000, 1)} km`;
+  }
+
+  function routeInfoHtml() {
+    const parts = [];
+    // Elevation gain: from the route's own elevations, so always available.
+    const g = currentPoints.length && currentStats
+      ? RouteInfo.gradientBreakdown(currentPoints, currentStats.cumulativeDistances) : null;
+    if (g) {
+      const rowsHtml = RouteInfo.GRADE_BANDS.map(b => {
+        const { up, down } = g.bands[b.id];
+        return `<tr><td><span class="ri-swatch" style="background:${b.color}"></span>${escapeHtml(t(b.label))}` +
+          `<span class="ri-range">${escapeHtml(b.range)}</span></td>` +
+          `<td>${up ? fmtStretch(up) : '—'}</td><td>${down ? fmtStretch(down) : '—'}</td></tr>`;
+      }).join('');
+      parts.push(`<table class="ri-table"><thead><tr><th>${escapeHtml(t('Elevation gain'))}</th><th>${escapeHtml(t('Ascent distance'))}</th><th>${escapeHtml(t('Descent distance'))}</th></tr></thead>` +
+        `<tbody>${rowsHtml}<tr class="ri-flat"><td><span class="ri-swatch" style="background:#e2e8f0"></span>${escapeHtml(t('Flat'))}<span class="ri-range">${escapeHtml(t('under {pct}%', { pct: RouteInfo.FLAT_BELOW }))}</span></td>` +
+        `<td colspan="2">${fmtStretch(g.flat)}</td></tr></tbody></table>`);
+    } else {
+      parts.push(`<p class="ri-note">${escapeHtml(t('This route has no elevation data, so there is no steepness breakdown.'))}</p>`);
+    }
+
+    // Road surface / type / hiking grade: from the OpenStreetMap terrain analysis.
+    const result = terrainState && terrainState.result;
+    const list = (title, rows, swatch) => rows.length
+      ? `<h4 class="ri-sub">${title}</h4><ul class="ri-list">` + rows.map(r =>
+          `<li>${swatch(r)}<span>${escapeHtml(t(r.label))}</span><span class="ri-dist">(${fmtStretch(r.km * 1000)})</span></li>`).join('') + '</ul>'
+      : '';
+    if (result && result.surfaceKm) {
+      parts.push(list(escapeHtml(t('Road surface')), RouteInfo.rows(RouteInfo.SURFACES, result.surfaceKm),
+        r => `<span class="ri-swatch${r.id === 'offpath' ? ' is-outline' : ''}" style="background:${r.color}"></span>`));
+      parts.push(list(escapeHtml(t('Road type')), RouteInfo.rows(RouteInfo.TYPES, result.typeKm),
+        r => `<span class="ri-line ri-line-${r.style}"></span>`));
+      parts.push(list(escapeHtml(t('Hiking difficulty')), RouteInfo.rows(RouteInfo.SAC, result.sacKm),
+        r => `<span class="ri-swatch" style="background:${r.color}"></span>`));
+    } else if (terrainState && terrainState.running) {
+      parts.push(`<p class="ri-note">${escapeHtml(t('Analysing the route from OpenStreetMap… this can take up to a minute.'))}</p>`);
+    } else if (terrainState) {
+      if (terrainState.error) {
+        parts.push(`<p class="ri-error">${escapeHtml(t('Could not analyse the route: {error}. The free server is often busy for a few minutes; try again shortly.', { error: terrainState.error }))}</p>`);
+      }
+      parts.push(`<p class="ri-note">${escapeHtml(result ? t('Re-analyse the route to see road surface, road type and hiking difficulty.') : t('A one-off analysis from OpenStreetMap is needed to see road surface, road type and hiking difficulty.'))}</p>` +
+        `<button type="button" class="terrain-btn ri-analyse">${escapeHtml(terrainState.error ? t('Try again') : result ? t('Re-analyse') : t('Analyse terrain'))}</button>`);
+    }
+    return `<div class="ri-head"><span class="ri-title">${escapeHtml(t('Route info'))}</span>` +
+      `<button type="button" class="ri-close" aria-label="${escapeHtml(t('Close route info'))}">✕</button></div>` + parts.join('');
+  }
+
+  function placeRouteInfo() {
+    const card = document.getElementById('route-info-card');
+    const btn = document.getElementById('btn-route-info');
+    if (!card || !routeInfoOpen) return;
+    const r = btn.getBoundingClientRect(), c = card.getBoundingClientRect(), gap = 8;
+    const below = r.bottom + gap + c.height <= window.innerHeight - 8;
+    card.style.top = `${Math.max(8, below ? r.bottom + gap : r.top - gap - c.height)}px`;
+    card.style.left = `${Math.min(Math.max(8, r.left), window.innerWidth - c.width - 8)}px`;
+  }
+
+  function renderRouteInfo() {
+    const card = document.getElementById('route-info-card');
+    if (!card || !routeInfoOpen) return;
+    card.innerHTML = routeInfoHtml();
+    card.querySelector('.ri-close').addEventListener('click', closeRouteInfo);
+    const an = card.querySelector('.ri-analyse');
+    if (an) an.addEventListener('click', () => { runTerrainAnalysis(); renderRouteInfo(); });
+    placeRouteInfo();
+  }
+
+  function openRouteInfo() {
+    routeInfoOpen = true;
+    document.getElementById('route-info-card').hidden = false;
+    document.getElementById('btn-route-info').setAttribute('aria-expanded', 'true');
+    renderRouteInfo();
+  }
+  function closeRouteInfo() {
+    routeInfoOpen = false;
+    const card = document.getElementById('route-info-card');
+    if (card) card.hidden = true;
+    const btn = document.getElementById('btn-route-info');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  const POI_ICON = { water: '🚰', spring: '💧', shelter: '⛺️', peak: '⛰' };
+
+  // ── refuges.info huts & water (⛺️ / 🚰) ──
+  // Fetched when 🚰 or ⛺️ is on (no terrain analysis needed); merged with the OSM
+  // huts/water from the analysis when there is one.
+  let hutsState = null; // { gen, items: [...along track] | null, error }
+
+  function resetHuts() { hutsState = null; }
+
+  function loadHuts() {
+    if (!terrainState || hutsState) return;
+    const gen = terrainGen, st = terrainState;
+    hutsState = { gen, items: null, error: null };
+    Huts.fetchForRoute(st.points).then(all => {
+      if (gen !== terrainGen || !hutsState) return;
+      hutsState.items = Huts.alongTrack(all, st.points, st.cum);
+      applyPoiMarkers();
+      syncInfoToggleButtons();
+    }).catch(() => {
+      if (gen !== terrainGen || !hutsState) return;
+      hutsState.error = true;
+      if (infoOn('huts')) showShareToast(t('Could not load huts from refuges.info.'));
+    });
+  }
+
+  // Water along the route: OSM (terrain analysis) + refuges.info, without duplicates.
+  function routeWater() {
+    const result = terrainState && terrainState.result;
+    const osm = result && result.pois ? result.pois.filter(p => p.kind === 'water') : [];
+    const ri = hutsState && hutsState.items ? hutsState.items.filter(h => h.kind === 'water') : [];
+    const near = (a, b) => Math.abs(a.lat - b.lat) < 0.0005 && Math.abs(a.lon - b.lon) < 0.0007; // ~50 m
+    return osm.concat(ri.filter(r => !osm.some(o => near(o, r))).map(r => ({ ...r, label: 'Water point' })))
+      .sort((a, b) => a.km - b.km);
+  }
+
+  // Huts and shelters along the route: refuges.info merged with OSM.
+  function routeHuts() {
+    const result = terrainState && terrainState.result;
+    const osm = result && result.pois ? result.pois.filter(p => p.kind === 'shelter') : [];
+    const ri = hutsState && hutsState.items ? hutsState.items : [];
+    return Huts.mergeShelters(ri, osm);
+  }
+
+  // Click card for a hut (all values escaped here; the map shows it as a popup).
+  function hutPopupHtml(h) {
+    const e = escapeHtml;
+    const facts = [];
+    if (h.ele) facts.push(fmtElev(h.ele));
+    if (h.places) facts.push(tn('{n} place to sleep', '{n} places to sleep', h.places));
+    if (h.mattresses) facts.push(tn('{n} on mattresses', '{n} on mattresses', h.mattresses));
+    const FAC = [['water', t('water within 100 m')], ['fireplace', t('fireplace')], ['stove', t('stove')],
+                 ['blankets', t('blankets')], ['latrines', t('latrines')], ['wood', t('firewood nearby')]];
+    const fac = FAC.filter(([k]) => h.facilities && h.facilities[k] !== undefined)
+      .map(([k, label]) => `<span class="hut-fac ${h.facilities[k] ? 'is-yes' : 'is-no'}">${h.facilities[k] ? '✓' : '✗'} ${e(label)}</span>`).join('');
+    const warn = [];
+    if (h.status === 'closed') warn.push(t('Reported closed'));
+    if (h.status === 'destroyed') warn.push(t('Reported destroyed'));
+    if (h.facilities && h.facilities.missingWall) warn.push(t('A wall is missing'));
+    const links = [];
+    if (h.link) links.push(`<a href="${e(h.link)}" target="_blank" rel="noopener noreferrer">${e(t('Details on refuges.info'))}</a>`);
+    if (h.website && /^https?:\/\//.test(h.website)) links.push(`<a href="${e(h.website)}" target="_blank" rel="noopener noreferrer">${e(t('Website'))}</a>`);
+    if (h.phone) links.push(`<a href="tel:${e(String(h.phone).replace(/[^\d+]/g, ''))}">${e(h.phone)}</a>`);
+    return `<div class="hut-card"><strong class="hut-name">${e(h.name || t(h.label))}</strong>` +
+      `<div class="hut-kind">${e(t(h.label))}${h.km != null ? ' · ' + e(terrainKm(h.km)) : ''}` +
+      `${h.offM >= 40 ? ' · ' + e(t('{dist} off the track', { dist: fmtElev(h.offM) })) : ''}</div>` +
+      (facts.length ? `<div class="hut-facts">${e(facts.join(' · '))}</div>` : '') +
+      (fac ? `<div class="hut-facs">${fac}</div>` : '') +
+      (warn.length ? `<div class="hut-warn">⚠️ ${e(warn.join(' · '))}</div>` : '') +
+      (h.operator ? `<div class="hut-op">${e(h.operator)}</div>` : '') +
+      (links.length ? `<div class="hut-links">${links.join(' · ')}</div>` : '') +
+      `<div class="hut-src">${e(h.updated ? t('Updated {date}', { date: new Date(h.updated + 'T12:00:00').toLocaleDateString(I18n.locale()) }) + ' · ' : '')}` +
+      `${e((h.sources || [h.source]).join(' + '))}${(h.sources || [h.source]).includes('refuges.info') ? ' (CC BY-SA)' : ''}</div></div>`;
+  }
+
+  function poiTooltip(p, label) {
+    return (p.name ? p.name + ' · ' : '') + t(label || p.label) +
+      (p.ele && (p.kind === 'peak' || Huts.SHELTER_KINDS.has(p.kind)) ? ` (${fmtElev(p.ele)})` : '') +
+      (p.km != null ? ` · ${terrainKm(p.km)}` : '') +
+      (p.offM >= 40 ? ' · ' + t('{dist} off the track', { dist: fmtElev(p.offM) }) : '');
+  }
+
+  function applyPoiMarkers() {
+    const result = terrainState && terrainState.result;
+    if (terrainState && (infoOn('water') || infoOn('huts'))) loadHuts();
+    // 🚰 water
+    if (infoOn('water') && terrainState) {
+      MapManager.setPoiLayer('water', routeWater().map(p => ({
+        lat: p.lat, lon: p.lon, icon: /spring/i.test(p.label) ? POI_ICON.spring : POI_ICON.water, text: poiTooltip(p),
+      })));
+    } else MapManager.clearPoiLayer('water');
+    // ⛺️ huts & shelters, with a click card
+    if (infoOn('huts') && terrainState) {
+      MapManager.setPoiLayer('huts', routeHuts().map(h => ({
+        lat: h.lat, lon: h.lon, icon: POI_ICON.shelter, text: poiTooltip(h), popupHtml: hutPopupHtml(h),
+      })));
+    } else MapManager.clearPoiLayer('huts');
+    // ⛰ summits: always shown once the route has been analysed
+    const peaks = result && result.pois ? result.pois.filter(p => p.kind === 'peak') : [];
+    MapManager.setPoiLayer('summits', peaks.map(p => ({ lat: p.lat, lon: p.lon, icon: POI_ICON.peak, text: poiTooltip(p) })));
+  }
+
+  function renderTerrainPrompt(errorMsg) {
+    const body = document.getElementById('terrain-body');
+    body.innerHTML =
+      `<p class="terrain-intro">${escapeHtml(t('This needs a one-off analysis of the route from OpenStreetMap: surfaces and hardest grade (🛣️), more water points on the map (🚰), summits, river crossings (🏞️) and access or seasonal restrictions (🚧).'))}</p>` +
+      (errorMsg ? `<p class="weather-error">${escapeHtml(errorMsg)}</p>` : '') +
+      `<button type="button" class="terrain-btn" id="terrain-analyse-btn">${escapeHtml(t('Analyse terrain'))}</button>`;
+    document.getElementById('terrain-analyse-btn').addEventListener('click', runTerrainAnalysis);
+  }
+
+  async function runTerrainAnalysis() {
+    if (!terrainState || terrainState.running) return;
+    const gen = terrainGen, st = terrainState;
+    st.running = true;
+    st.error = null;
+    renderRouteInfo();
+    MapManager.clearTerrainOverlay();
+    document.getElementById('terrain-body').innerHTML =
+      `<p class="weather-loading">${escapeHtml(t('Analysing terrain from OpenStreetMap… this can take up to a minute.'))}</p>`;
+    try {
+      const result = await Terrain.analyzeRoute(st.points, st.cum);
+      st.running = false;
+      if (gen !== terrainGen) return; // the user moved on to another route
+      st.result = result;
+      applyTerrainVisibility();
+    } catch (err) {
+      st.running = false;
+      if (gen !== terrainGen) return;
+      st.error = errText(err);
+      renderRouteInfo();
+      renderTerrainPrompt(t('Could not analyse terrain ({error}). The free OpenStreetMap server may be busy; try again in a minute.', { error: errText(err) }));
+    }
+  }
+
+  // "Access: access=no (foot=yes)", "Seasonal / conditional: motor_vehicle: no @ (Nov-May)"…
+  // The OSM tag text stays as mapped; only the words around it are translated.
+  function restrictionText(r) {
+    const kind = { construction: t('Construction'), access: t('Access'), seasonal: t('Seasonal / conditional') }[r.kind] || r.kind;
+    let txt = r.text
+      .replace(/^Under construction/, t('Under construction'))
+      .replace(/^seasonal: /, t('seasonal') + ': ')
+      .replace(/^opening hours: /, t('opening hours') + ': ');
+    return `${kind}: ${txt}${r.name ? ` · ${r.name}` : ''}`;
+  }
+
+  // Translated error message, with any technical detail (e.g. "Overpass error 502") as is.
+  const errText = err => t(err.message) + (err.detail ? ` (${err.detail})` : '');
+
+  function terrainKm(km) {
+    return units === 'imperial' ? `mi ${fmtNum(km * KM_TO_MI, 1)}` : `km ${fmtNum(km, 1)}`;
+  }
+
+  function renderTerrain(result, gen) {
+    if (!terrainState) return;
+    terrainState.result = result;
+    const C = Terrain.CATEGORIES;
+    const total = result.totalKm || 1;
+    const showSurface = infoOn('terrain'), showCross = infoOn('crossings'), showAccess = infoOn('access');
+
+    const pointItem = (it, text, extra = '') =>
+      `<li><button type="button" class="terrain-item" data-lat="${Number(it.lat)}" data-lon="${Number(it.lon)}" data-label="${escapeHtml(text)}">` +
+      `<span class="terrain-km">${escapeHtml(terrainKm(it.km))}</span><span class="terrain-text">${escapeHtml(text)}</span></button>${extra}</li>`;
+
+    const blocks = [];
+    if (showSurface) {
+      const cats = Terrain.CATEGORY_ORDER.filter(c => result.totals[c] > 0.005);
+      const bar = cats.map(c => {
+        const pct = 100 * result.totals[c] / total;
+        return `<span class="terrain-bar-seg" style="width:${pct.toFixed(2)}%;background:${C[c].color}" title="${escapeHtml(t(C[c].label))}: ${pct.toFixed(0)}%"></span>`;
+      }).join('');
+      const legend = cats.map(c => {
+        const pct = 100 * result.totals[c] / total;
+        return `<li><span class="terrain-swatch" style="background:${C[c].color}"></span>` +
+          `<span class="terrain-cat">${escapeHtml(t(C[c].label))}</span>` +
+          `<span class="terrain-num">${escapeHtml(fmtDist(result.totals[c]))} · ${pct.toFixed(0)}%</span></li>`;
+      }).join('');
+      const hardest = result.hardest
+        ? `<p class="terrain-hardest">${t('Hardest section: {grade} from {km}', { grade: `<strong>${escapeHtml(t(result.hardest.label))}</strong>`, km: escapeHtml(terrainKm(result.hardest.km)) })}</p>` : '';
+      const unknownNote = result.totals.unknown > 0.005
+        ? `<p class="terrain-note">${escapeHtml(t('“Not mapped” = no path or road in OpenStreetMap within 30 m (off-trail, or simply not mapped yet).'))}</p>` : '';
+      blocks.push(`<h4 class="terrain-sub">🛣️ ${escapeHtml(t('Terrain'))} <label class="terrain-map-toggle"><input type="checkbox" id="terrain-map-toggle" /> ${escapeHtml(t('Colour route on map'))}</label></h4>` +
+        `<div class="terrain-bar" role="img" aria-label="${escapeHtml(t('Surface breakdown'))}">${bar}</div>` +
+        `<ul class="terrain-legend">${legend}</ul>` + unknownNote + hardest);
+    }
+    if (showCross) {
+      const crossingText = c => (c.kind === 'ford' ? t('Ford') : t('Stream crossing, no bridge mapped')) + (c.name ? ` · ${c.name}` : '');
+      blocks.push(`<h4 class="terrain-sub">🏞️ ${escapeHtml(t('Water crossings'))}</h4>` + (result.crossings.length
+        ? `<ul class="terrain-list">${result.crossings.map((c, i) =>
+            pointItem(c, crossingText(c), `<span class="terrain-flow" data-flow-idx="${i}"></span>`)).join('')}</ul>`
+        : `<p class="terrain-none">${escapeHtml(t('None mapped.'))}</p>`));
+    }
+    if (showAccess) {
+      blocks.push(`<h4 class="terrain-sub">🚧 ${escapeHtml(t('Access & seasonal restrictions'))}</h4>` + (result.restrictions.length
+        ? `<p class="terrain-note">${escapeHtml(t('Tagged on the paths the route follows. Check whether they apply to you (e.g. closed to cars but open on foot).'))}</p>` +
+          `<ul class="terrain-list">${result.restrictions.map(r => pointItem(r, restrictionText(r))).join('')}</ul>`
+        : `<p class="terrain-none">${escapeHtml(t('None mapped.'))}</p>`));
+    }
+    // 🚰 lives on the map; say so here only if the cached analysis predates water data,
+    // or if the route has none (worth knowing before you set off).
+    if (infoOn('water') && !result.pois) blocks.push(`<p class="terrain-note">🚰 ${escapeHtml(t('Re-analyse to show water sources, huts and summits on the map.'))}</p>`);
+    else if (infoOn('water') && result.totalKm > 8 && !routeWater().length)
+      blocks.push(`<p class="terrain-note">🚰 ${escapeHtml(t('No mapped drinking water or springs on this route: carry enough for the whole day.'))}</p>`);
+
+    const when = result.analyzedAt ? new Date(result.analyzedAt).toLocaleDateString(I18n.locale()) : '';
+    const body = document.getElementById('terrain-body');
+    body.innerHTML = blocks.join('') +
+      `<p class="terrain-meta">${escapeHtml(t('Analysed {date}', { date: when }))} · <button type="button" class="terrain-link" id="terrain-reanalyse">${escapeHtml(t('Re-analyse'))}</button></p>`;
+
+    body.querySelectorAll('.terrain-item').forEach(btn => btn.addEventListener('click', () =>
+      MapManager.focusTerrainPoint(parseFloat(btn.dataset.lat), parseFloat(btn.dataset.lon), btn.dataset.label)));
+    document.getElementById('terrain-reanalyse').addEventListener('click', runTerrainAnalysis);
+
+    const toggle = document.getElementById('terrain-map-toggle');
+    if (toggle) {
+      toggle.checked = localStorage.getItem(TERRAIN_MAP_PREF_KEY) === '1';
+      toggle.addEventListener('change', e => {
+        localStorage.setItem(TERRAIN_MAP_PREF_KEY, e.target.checked ? '1' : '0');
+        applyTerrainOverlay();
+      });
+    }
+    applyTerrainOverlay();
+    syncInfoToggleButtons();
+    if (showCross) loadCrossingFlows(result.crossings, gen);
+  }
+
+  function applyTerrainOverlay() {
+    const toggle = document.getElementById('terrain-map-toggle');
+    const result = terrainState && terrainState.result;
+    if (!result || !toggle || !toggle.checked || !infoOn('terrain')) { MapManager.clearTerrainOverlay(); return; }
+    MapManager.showTerrainOverlay(result.lines.map(l => ({
+      latlngs: l.latlngs, color: Terrain.CATEGORIES[l.category].color, label: Terrain.CATEGORIES[l.category].label,
+    })));
+  }
+
+  // River flow at each crossing. Crossings within ~5 km share one model cell, so they
+  // share one request; at most 4 requests per route.
+  async function loadCrossingFlows(crossings, gen) {
+    const groups = new Map();
+    crossings.forEach((c, i) => {
+      const key = (Math.round(c.lat * 20) / 20) + ',' + (Math.round(c.lon * 20) / 20);
+      if (!groups.has(key)) groups.set(key, { lat: c.lat, lon: c.lon, idx: [] });
+      groups.get(key).idx.push(i);
+    });
+    for (const g of [...groups.values()].slice(0, 4)) {
+      let f = null;
+      try { f = await Terrain.fetchFlow(g.lat, g.lon); } catch (_) { /* flow is a bonus; the crossing stays listed */ }
+      if (gen !== terrainGen) return;
+      if (!f || f.ratio === null) continue;
+      const day = new Date(f.peakDate + 'T12:00:00').toLocaleDateString(I18n.locale(), { weekday: 'short', day: 'numeric', month: 'short' });
+      // Below ~0.5 m³/s the ~5 km model cell has no real river in it, so a ratio is
+      // noise (0.06 → 0.15 reads as "2.5×"). Say so instead of raising a false alarm.
+      const tooSmall = f.usual < 0.5;
+      const text = tooSmall
+        ? t('River model: stream too small for the flow model to judge')
+        : t('River model: {ratio}× usual flow this week (peak {day})', { ratio: f.ratio.toLocaleString(I18n.locale(), { maximumFractionDigits: 1 }), day });
+      const cls = tooSmall ? 'is-normal' : f.ratio >= 4 ? 'is-high' : f.ratio >= 2 ? 'is-raised' : 'is-normal';
+      g.idx.forEach(i => {
+        const el = document.querySelector(`.terrain-flow[data-flow-idx="${i}"]`);
+        if (!el) return;
+        el.textContent = text;
+        el.className = 'terrain-flow ' + cls;
+        el.title = t('Open-Meteo / GloFAS river model on a ~5 km grid: a good guide for rivers, rough for small mountain streams. "Usual" = median of the past year.');
+      });
+    }
+  }
+
+  // ── Public transport to the start / back from the end (js/transit.js) ──────
+
+  const TRANSIT_PLACE_KEY = 'gpxlib-transit-place'; // last place used: { name, lat, lon }
+  let transitGen = 0;
+  let transitRoute = null;  // { start: {lat, lon}, end: {lat, lon} }
+  let transitPlace = null;  // resolved { name, lat, lon } for the text in the box
+
+  function resetTransit() {
+    transitGen++;
+    transitRoute = null;
+    const sec = document.getElementById('transit-section');
+    if (!sec) return;
+    sec.style.display = 'none';
+    document.getElementById('transit-results').innerHTML = '';
+  }
+
+  function loadTransit(points) {
+    resetTransit();
+    if (!points || points.length < 2) return;
+    const a = points[0], b = points[points.length - 1];
+    transitRoute = { start: { lat: a.lat, lon: a.lon }, end: { lat: b.lat, lon: b.lon } };
+    applyTransitVisibility();
+    const input = document.getElementById('transit-place');
+    if (!input.value) {
+      try { transitPlace = JSON.parse(localStorage.getItem(TRANSIT_PLACE_KEY) || 'null'); } catch (_) { transitPlace = null; }
+      if (transitPlace) input.value = transitPlace.name;
+    }
+    const timeEl = document.getElementById('transit-time');
+    if (!timeEl.value) { // default: tomorrow 07:00, local time
+      const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(7, 0, 0, 0);
+      timeEl.value = `${localDateStr(t)}T07:00`;
+    }
+  }
+
+  function applyTransitVisibility() {
+    syncInfoToggleButtons();
+    const sec = document.getElementById('transit-section');
+    if (sec) sec.style.display = transitRoute && infoOn('transit') ? 'block' : 'none';
+  }
+
+  const fmtClock = d => d.toLocaleTimeString(I18n.locale(), { hour: '2-digit', minute: '2-digit' });
+  const fmtMins = m => m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m} min`;
+
+  function renderTransitResults(list, place, direction, alternatives) {
+    const el = document.getElementById('transit-results');
+    const altHtml = alternatives.length
+      ? `<p class="transit-alt">Not the right place? ${alternatives.map((p, i) =>
+          `<button type="button" class="terrain-link" data-alt="${i}">${escapeHtml(p.name)}${p.area ? ', ' + escapeHtml(p.area) : ''}</button>`).join(' · ')}</p>` : '';
+    const head = `<p class="transit-using">${direction === 'to' ? 'From' : 'To'} <strong>${escapeHtml(place.name)}</strong></p>` + altHtml;
+    if (!list.length) {
+      el.innerHTML = head + '<p class="terrain-none">No connections found for that time. Try another time or a nearer starting place; the route may be beyond the reach of public transport.</p>';
+    } else {
+      el.innerHTML = head + '<ul class="transit-list">' + list.slice(0, 5).map(it => {
+        const legs = it.legs.filter(l => l.mode !== 'WALK' || l.mins >= 2).map(l =>
+          l.mode === 'WALK'
+            ? `<span class="transit-leg is-walk">${l.icon} ${l.mins} min</span>`
+            : `<span class="transit-leg" title="${escapeHtml((l.from || '') + ' → ' + (l.to || '') + (l.headsign ? ' (towards ' + l.headsign + ')' : ''))}">${l.icon} ${escapeHtml(l.line || l.mode.toLowerCase())}` +
+              `<span class="transit-leg-to"> to ${escapeHtml(l.to || '')}</span></span>`).join('<span class="transit-sep">›</span>');
+        const walk = it.trailheadWalkMin >= 20
+          ? `<span class="transit-walk-note">${it.trailheadWalkMin} min walk ${direction === 'to' ? 'to the start' : 'from the end'}</span>` : '';
+        return `<li><div class="transit-times"><strong>${fmtClock(it.start)} → ${fmtClock(it.end)}</strong>` +
+          ` · ${fmtMins(it.durationMin)} · ${it.transfers === 0 ? 'direct' : it.transfers + (it.transfers === 1 ? ' change' : ' changes')}${walk ? ' · ' + walk : ''}</div>` +
+          `<div class="transit-legs">${legs}</div></li>`;
+      }).join('') + '</ul>';
+    }
+    el.querySelectorAll('[data-alt]').forEach(btn => btn.addEventListener('click', () => {
+      const p = alternatives[Number(btn.dataset.alt)];
+      transitPlace = { name: p.name + (p.area ? ', ' + p.area : ''), lat: p.lat, lon: p.lon };
+      document.getElementById('transit-place').value = transitPlace.name;
+      runTransitSearch();
+    }));
+  }
+
+  async function runTransitSearch() {
+    if (!transitRoute) return;
+    const gen = ++transitGen;
+    const el = document.getElementById('transit-results');
+    const text = document.getElementById('transit-place').value.trim();
+    const direction = document.getElementById('transit-direction').value;
+    const arriveBy = document.getElementById('transit-timemode').value === 'arrive';
+    const when = new Date(document.getElementById('transit-time').value);
+    if (!text) { el.innerHTML = '<p class="weather-error">Enter where you are travelling from, or use 📍.</p>'; return; }
+    if (isNaN(when)) { el.innerHTML = '<p class="weather-error">Pick a date and time.</p>'; return; }
+    el.innerHTML = '<p class="weather-loading">Searching connections…</p>';
+    try {
+      let alternatives = [];
+      if (!transitPlace || transitPlace.name !== text) {
+        const found = await Transit.geocode(text);
+        if (gen !== transitGen) return;
+        if (!found.length) { el.innerHTML = `<p class="weather-error">Couldn't find “${escapeHtml(text)}”. Try a town or station name.</p>`; return; }
+        // Label with the region (admin level 4, e.g. "Catalunya"), else the country, to tell same-named places apart.
+        const area = p => {
+          const areas = (p.areas || []).filter(a => a.name && a.name !== p.name);
+          const pick = areas.find(a => a.adminLevel === 4) || areas.find(a => a.adminLevel === 2);
+          return pick ? pick.name : '';
+        };
+        const mapped = found.slice(0, 5).map(p => ({ name: p.name, area: area(p), lat: p.lat, lon: p.lon }));
+        transitPlace = { name: text, lat: mapped[0].lat, lon: mapped[0].lon, resolved: mapped[0].name + (mapped[0].area ? ', ' + mapped[0].area : '') };
+        alternatives = mapped.slice(1);
+      }
+      localStorage.setItem(TRANSIT_PLACE_KEY, JSON.stringify({ name: transitPlace.name, lat: transitPlace.lat, lon: transitPlace.lon }));
+      const place = { name: transitPlace.resolved || transitPlace.name, lat: transitPlace.lat, lon: transitPlace.lon };
+      const [from, to] = direction === 'to' ? [place, transitRoute.start] : [transitRoute.end, place];
+      const list = await Transit.plan(from, to, when, { arriveBy, direction });
+      if (gen !== transitGen) return;
+      renderTransitResults(list, place, direction, alternatives);
+    } catch (err) {
+      if (gen !== transitGen) return;
+      el.innerHTML = `<p class="weather-error">${escapeHtml(err.message)}. Try again in a moment.</p>`;
+    }
+  }
+
+
+  // ── Printable route sheet (download menu → Route sheet) ───────────────────────
+  // One A4 page to print or "Save as PDF": map, profile, stats, steepness, terrain,
+  // water/huts/crossings, the selected day's conditions, coordinates and the emergency
+  // number — a paper backup for where there's no signal or the phone dies.
+
+  const fmtCoord = (lat, lon) => `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+
+  function buildRouteSheetHtml() {
+    const route = getActiveRoute() || {};
+    const name = document.getElementById('route-name').textContent || route.name || t('Route');
+    const desc = (document.getElementById('route-description').textContent || '').trim();
+    const st = currentStats;
+    const pts = currentPoints;
+    const imperial = units === 'imperial';
+    const durSec = currentRouteDurationSec();
+    const high = MountainWeather.highPoint(pts);
+    const loc = (document.getElementById('weather-location').textContent || '').trim();
+    const cc = (loc.match(/,\s*([A-Z]{2})$/) || [])[1] || null;
+    const diffKey = difficultyCache[route.id];
+    const activity = currentActivity ? `${getActivityEmoji(currentActivity)} ${t((ACTIVITIES[currentActivity] || {}).name || currentActivity)}` : '';
+
+    const stat = (label, value) => `<div class="rs-stat"><span>${escapeHtml(t(label))}</span><strong>${escapeHtml(value)}</strong></div>`;
+    const stats = [
+      stat('Distance', fmtDist(st.totalDistance)),
+      stat('Duration', GPXParser.formatDuration(durSec) + (overrideDuration === null && !st.totalTime ? ' ' + t('(est.)') : '')),
+      stat('Elevation gain', st.elevationGain ? '+' + fmtElev(st.elevationGain) : '—'),
+      stat('Highest', st.maxElevation != null ? fmtElev(st.maxElevation) : '—'),
+      stat('Lowest', st.minElevation != null ? fmtElev(st.minElevation) : '—'),
+      diffKey ? stat('Difficulty', t(diffKey.charAt(0).toUpperCase() + diffKey.slice(1))) : '',
+    ].join('');
+
+    // Elevation profile (numbered waypoints marked on it, matching the map)
+    const profile = GPXParser.buildElevationProfile(pts, st, 500);
+    const svg = RouteInfo.profileSvg(profile, {
+      height: 140,
+      distFactor: imperial ? KM_TO_MI : 1, eleFactor: imperial ? M_TO_FT : 1,
+      distUnit: imperial ? 'mi' : 'km', eleUnit: imperial ? 'ft' : 'm',
+      marks: (currentWaypoints || []).map((w, i) => ({ dist: w.distKm || 0, label: String(i + 1) })),
+    });
+
+    // Steepness
+    const g = RouteInfo.gradientBreakdown(pts, st.cumulativeDistances);
+    const steep = g ? `<table class="rs-table"><tr><th>${escapeHtml(t('Steepness'))}</th><th>${escapeHtml(t('Up'))}</th><th>${escapeHtml(t('Down'))}</th></tr>` +
+      RouteInfo.GRADE_BANDS.map(b => `<tr><td><span class="rs-sw" style="background:${b.color}"></span>${escapeHtml(t(b.label))} <small>${escapeHtml(b.range)}</small></td>` +
+        `<td>${g.bands[b.id].up ? fmtStretch(g.bands[b.id].up) : '—'}</td><td>${g.bands[b.id].down ? fmtStretch(g.bands[b.id].down) : '—'}</td></tr>`).join('') +
+      `<tr><td><span class="rs-sw" style="background:#e2e8f0"></span>${escapeHtml(t('Flat'))}</td><td colspan="2">${fmtStretch(g.flat)}</td></tr></table>` : '';
+
+    // Terrain (only if this route has been analysed)
+    const result = terrainState && terrainState.result;
+    let terrain = '';
+    const points = [];
+    (currentWaypoints || []).forEach((w, i) => points.push({ km: w.distKm || 0, text: `${i + 1} · ${w.name || t('Waypoint')}${w.ele != null ? ' (' + fmtElev(w.ele) + ')' : ''}` }));
+    if (result) {
+      const list = (rows) => rows.map(r => `${escapeHtml(t(r.label))} ${fmtStretch(r.km * 1000)}`).join(' · ');
+      if (result.surfaceKm) {
+        terrain = `<p><strong>${escapeHtml(t('Surface:'))}</strong> ${list(RouteInfo.rows(RouteInfo.SURFACES, result.surfaceKm))}</p>` +
+                  `<p><strong>${escapeHtml(t('Type:'))}</strong> ${list(RouteInfo.rows(RouteInfo.TYPES, result.typeKm))}</p>` +
+                  (Object.keys(result.sacKm || {}).length ? `<p><strong>${escapeHtml(t('Hiking grade:'))}</strong> ${list(RouteInfo.rows(RouteInfo.SAC, result.sacKm))}</p>` : '');
+      }
+      (result.pois || []).filter(p => p.kind === 'peak').forEach(p => points.push({ km: p.km, text: `⛰ ${p.name ? p.name + ' · ' : ''}${t(p.label)}${p.ele ? ' (' + fmtElev(p.ele) + ')' : ''}` }));
+      result.crossings.forEach(c => points.push({ km: c.km, text: `🏞️ ${c.kind === 'ford' ? t('Ford') : t('Stream crossing, no bridge mapped')}${c.name ? ' · ' + c.name : ''}` }));
+      result.restrictions.forEach(r => points.push({ km: r.km, text: `🚧 ${restrictionText(r)}` }));
+    }
+    if (terrainState) {
+      routeWater().forEach(p => points.push({ km: p.km, text: `${/spring/i.test(p.label) ? '💧' : '🚰'} ${p.name ? p.name + ' · ' : ''}${t(p.label)}` }));
+      routeHuts().forEach(h => points.push({ km: h.km || 0, text: `⛺️ ${h.name ? h.name + ' · ' : ''}${t(h.label)}` +
+        (h.places ? ' · ' + tn('{n} place to sleep', '{n} places to sleep', h.places) : '') +
+        (h.offM >= 40 ? ' · ' + t('{dist} off the track', { dist: fmtElev(h.offM) }) : '') }));
+    }
+    points.sort((a, b) => a.km - b.km);
+    const along = points.length
+      ? `<table class="rs-table rs-along">${points.map(p => `<tr><td>${escapeHtml(terrainKm(p.km))}</td><td>${escapeHtml(p.text)}</td></tr>`).join('')}</table>`
+      : `<p class="rs-muted">${escapeHtml(result ? t('No waypoints, water, huts or crossings mapped.') : t('Run the terrain analysis (🛣️) to list water, huts and crossings here.'))}</p>`;
+
+    // Conditions for the day selected in the forecast (today otherwise)
+    const dayIdx = selectedDayIndex !== null ? selectedDayIndex : 0;
+    const cond = conditionRows(dayIdx, { mountain: true, air: infoOn('air') });
+    const condHtml = cond && cond.rows.length
+      ? `<h3>${escapeHtml(t('Conditions'))} · ${escapeHtml(cond.dayName)}</h3><ul class="rs-cond">` +
+        cond.rows.map(r => `<li class="${r.cls || ''}"><span>${r.icon}</span><span>${r.html !== undefined ? r.html : escapeHtml(r.text)}</span></li>`).join('') + '</ul>'
+      : `<h3>${escapeHtml(t('Conditions'))}</h3><p class="rs-muted">${escapeHtml(t('No forecast loaded.'))}</p>`;
+
+    const a = pts[0], z = pts[pts.length - 1];
+    const safety = `<div class="rs-safety"><strong>${escapeHtml(t('Emergency: {number}', { number: RouteInfo.emergencyNumber(cc) }))}</strong>` +
+      `<span>${escapeHtml(t('Start {coords}', { coords: fmtCoord(a.lat, a.lon) }))}</span><span>${escapeHtml(t('End {coords}', { coords: fmtCoord(z.lat, z.lon) }))}</span>` +
+      (high ? `<span>${escapeHtml(t('High point {coords} · {ele}', { coords: fmtCoord(high.lat, high.lon), ele: fmtElev(high.ele) }))}</span>` : '') +
+      `<span>${escapeHtml(t('Tell someone your route and when you expect to be back.'))}</span></div>`;
+
+    return `<header class="rs-head"><div><h1>${escapeHtml(name)}</h1>` +
+        `<p class="rs-sub">${[activity, loc].filter(Boolean).map(escapeHtml).join(' · ')}</p>` +
+        (desc ? `<p class="rs-desc">${escapeHtml(desc)}</p>` : '') + `</div>` +
+        `<p class="rs-printed">${escapeHtml(t('Printed {date}', { date: new Date().toLocaleDateString(I18n.locale()) }))}</p></header>` +
+      `<div class="rs-stats">${stats}</div>` +
+      `<div id="rs-map" class="rs-map"></div>` +
+      `<div class="rs-profile">${svg}</div>` +
+      `<div class="rs-cols"><div>${steep}${terrain}<h3>${escapeHtml(t('Along the route'))}</h3>${along}</div><div>${condHtml}${safety}</div></div>` +
+      `<footer class="rs-foot">GPX Library · ${escapeHtml(t('Map © OpenStreetMap contributors, OpenTopoMap (CC-BY-SA) · Forecast Open-Meteo'))} · ` +
+      `${escapeHtml(t('Mapped data can be incomplete or out of date: check local sources before you go.'))}</footer>`;
+  }
+
+  async function printRouteSheet() {
+    if (!currentPoints.length || !currentStats) return;
+    // Huts and water from refuges.info belong on the sheet even if ⛺️ / 🚰 are off.
+    if (terrainState && !(hutsState && hutsState.items)) {
+      try {
+        const all = await Huts.fetchForRoute(terrainState.points);
+        hutsState = { gen: terrainGen, items: Huts.alongTrack(all, terrainState.points, terrainState.cum), error: null };
+      } catch (_) { /* print without them */ }
+    }
+    let sheet = document.getElementById('print-sheet');
+    if (!sheet) { sheet = document.createElement('div'); sheet.id = 'print-sheet'; document.body.appendChild(sheet); }
+    sheet.innerHTML = buildRouteSheetHtml();
+    showShareToast(t('Preparing the route sheet…'));
+    document.body.classList.add('is-printing-sheet');
+    const result = terrainState && terrainState.result;
+    const pois = !terrainState ? [] : [
+      ...routeWater().map(p => ({ lat: p.lat, lon: p.lon, icon: /spring/i.test(p.label) ? '💧' : '🚰' })),
+      ...routeHuts().map(h => ({ lat: h.lat, lon: h.lon, icon: '⛺️' })),
+      ...(result && result.pois ? result.pois.filter(p => p.kind === 'peak').map(p => ({ lat: p.lat, lon: p.lon, icon: '⛰' })) : []),
+    ];
+    try {
+      await MapManager.renderPrintMap(document.getElementById('rs-map'), { points: currentPoints, waypoints: currentWaypoints || [], pois });
+    } catch (err) {
+      console.warn('Print map failed:', err);
+    }
+    const cleanup = () => {
+      document.body.classList.remove('is-printing-sheet');
+      MapManager.destroyPrintMap();
+      sheet.innerHTML = '';
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    window.print();
   }
 
   let selectedDayIndex = null;
 
-  function dayConditionScore(code, precip, wind) {
+  function dayConditionScore(code, precip, wind, gust = 0, storm = 0) {
     let score = 0;
     if      (code === 0)  score += 0;
     else if (code <= 3)   score += 10;
@@ -6390,8 +7364,68 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     if (wind > 60)      score += 30;
     else if (wind > 40) score += 15;
     else if (wind > 25) score += 5;
+    if (gust > 80)      score += 25; // gusts knock you off balance on ridges / bikes
+    else if (gust > 60) score += 10;
+    if (storm === 2)    score += 40;
+    else if (storm === 1) score += 15;
     return score;
   }
+
+  // Seconds the open route takes: recorded/overridden time, else the activity's default speed.
+  function currentRouteDurationSec() {
+    if (!currentStats) return null;
+    const secs = overrideDuration !== null ? overrideDuration : currentStats.totalTime;
+    if (secs && secs > 0) return secs;
+    const dist = currentStats.totalDistance;
+    return dist ? (dist / getDefaultSpeed(currentActivity)) * 3600 : null;
+  }
+
+  const fmtTemp = c => units === 'imperial' ? `${Math.round(c * 9 / 5 + 32)}°F` : `${Math.round(c)}°C`;
+  const fmtTempShort = c => units === 'imperial' ? `${Math.round(c * 9 / 5 + 32)}°` : `${Math.round(c)}°`;
+  const fmtSnowCm = cm => units === 'imperial' ? `${(cm / 2.54).toFixed(1)}"` : `${Math.round(cm)} cm`;
+  const fmtWind = kmh => units === 'imperial' ? `${Math.round(kmh * 0.621371)}` : `${Math.round(kmh)}`;
+  const windUnitLabel = () => units === 'imperial' ? 'mph' : 'km/h';
+
+  // Per-day mountain facts used by both the day cards and the conditions panel.
+  function mountainDay(dateStr, i) {
+    const w = currentWeatherData;
+    if (!w) return null;
+    const storm = MountainWeather.stormHours(w.hourly, dateStr);
+    const summitIdx = w.summit ? (w.summit.daily.time || []).indexOf(dateStr) : -1;
+    return {
+      gust: w.daily.wind_gusts_10m_max ? w.daily.wind_gusts_10m_max[i] : null,
+      storm,
+      stormLevel: storm.reduce((m, x) => Math.max(m, x.level), 0),
+      freezing: MountainWeather.freezingLevel(w.hourly, dateStr),
+      high: w.high,
+      summit: summitIdx >= 0 ? {
+        hi: w.summit.daily.temperature_2m_max[summitIdx], lo: w.summit.daily.temperature_2m_min[summitIdx],
+        snowfall: w.summit.daily.snowfall_sum ? w.summit.daily.snowfall_sum[summitIdx] : null,
+        snowDepthM: MountainWeather.dayMax(w.summit.hourly, 'snow_depth', dateStr),
+      } : null,
+      snowfall: w.daily.snowfall_sum ? w.daily.snowfall_sum[i] : null,
+      snowDepthM: MountainWeather.dayMax(w.hourly, 'snow_depth', dateStr),
+      daylight: w.daily.sunrise && w.daily.sunset
+        ? MountainWeather.latestStart(w.daily.sunrise[i], w.daily.sunset[i], currentRouteDurationSec()) : null,
+      avalanche: avalancheForDate(dateStr),
+      airOn: airQualityEnabled(),
+      air: airQualityEnabled() && w.air && typeof w.air === 'object' ? AirSea.airForDay(w.air, dateStr) : null,
+      pollen: airQualityEnabled() && w.air && typeof w.air === 'object' ? AirSea.pollenForDay(w.air, dateStr) : null,
+      airState: w.air,
+      uv: MountainWeather.uvForDay(w.hourly, dateStr),
+      lowVis: MountainWeather.lowVisibility(w.hourly, dateStr),
+      ens: w.ensemble ? MountainWeather.ensembleDay(w.ensemble, dateStr) : null,
+    };
+  }
+
+  // Snow on the ground (high point if known): relevant to UV, which snow reflects.
+  const snowOnGround = md => {
+    const d = md.summit && md.summit.snowDepthM != null ? md.summit.snowDepthM : md.snowDepthM;
+    return d > 0.01;
+  };
+  // UV worth warning about: high on its own, or moderate with snow reflecting it.
+  const uvWarning = md => md.uv && (md.uv.max >= 6 || (md.uv.max >= 3 && snowOnGround(md)));
+  const CONF_LABEL = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' };
 
   function renderWeatherDays(daily) {
     const daysEl   = document.getElementById('weather-days');
@@ -6403,22 +7437,25 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
 
     const isImperial = units === 'imperial';
 
+    const keepSelected = selectedDayIndex; // re-renders (late data, units) keep the open day
     selectedDayIndex = null;
     hourlyEl.style.display = 'none';
     daysEl.innerHTML = '';
 
     // Score each day; identify best and not-recommended days
+    const mdays = time.map((d, i) => mountainDay(d, i));
     const scores = time.map((_, i) =>
-      dayConditionScore(weathercode[i], precipitation_sum[i], windspeed_10m_max[i])
+      dayConditionScore(weathercode[i], precipitation_sum[i], windspeed_10m_max[i],
+                        mdays[i] ? mdays[i].gust || 0 : 0, mdays[i] ? mdays[i].stormLevel : 0)
     );
     const minScore = Math.min(...scores);
     const bestIdx  = minScore < 30 ? scores.indexOf(minScore) : -1;
 
     time.forEach((dateStr, i) => {
       const date    = new Date(dateStr + 'T12:00:00');
-      const dow     = date.toLocaleDateString('en', { weekday: 'short' });
+      const dow     = date.toLocaleDateString(I18n.locale() || 'en', { weekday: 'short' });
       const dayNum  = date.getDate();
-      const monAbbr = date.toLocaleDateString('en', { month: 'short' });
+      const monAbbr = date.toLocaleDateString(I18n.locale() || 'en', { month: 'short' });
 
       const code = weathercode[i];
       const icon = wmoIcon(code);
@@ -6438,16 +7475,31 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
         : `${precip.toFixed(1)} mm`;
 
       const wind = windspeed_10m_max[i];
-      const windStr = isImperial
-        ? `${Math.round(wind * 0.621371)} mph`
-        : `${Math.round(wind)} km/h`;
+      const md = mdays[i];
+      // Average wind, with gusts in brackets when they're notably stronger.
+      const gustStr = md && md.gust && md.gust > wind + 10 ? ` (${fmtWind(md.gust)})` : '';
+      const windStr = `${fmtWind(wind)}${gustStr} ${windUnitLabel()}`;
+
+      const badges = [];
+      if (md && md.stormLevel) badges.push(`<span class="wd-badge wd-storm" title="${escapeHtml(t('Thunderstorm risk {hours}', { hours: MountainWeather.formatHourRanges(md.storm.map(x => x.hour)) }))}">⚡</span>`);
+      if (md && md.high && md.freezing !== null && md.freezing < md.high.ele)
+        badges.push(`<span class="wd-badge wd-freeze" title="${escapeHtml(t("Freezing level {fl}, below the route's high point", { fl: fmtElev(md.freezing) }))}">❄️</span>`);
+      if (md && md.gust > 60) badges.push(`<span class="wd-badge wd-gust" title="${escapeHtml(t('Gusts up to {speed} {unit}', { speed: fmtWind(md.gust), unit: windUnitLabel() }))}">🌬️</span>`);
+      if (md && uvWarning(md)) badges.push(`<span class="wd-badge wd-uv" title="${escapeHtml(t(snowOnGround(md) ? 'UV up to {uv} ({cat}), plus snow reflection' : 'UV up to {uv} ({cat})', { uv: md.uv.max.toFixed(0), cat: t('uv|' + MountainWeather.uvCategory(md.uv.max)) }))}">🕶️</span>`);
+      if (md && md.avalanche && md.avalanche.max >= 3) badges.push(`<span class="wd-badge wd-aval" title="${escapeHtml(t('Avalanche danger {level} ({name})', { level: md.avalanche.max, name: Avalanche.dangerName(md.avalanche.max) }))}">⚠️</span>`);
+      if (md && md.air && md.air.level >= 2) badges.push(`<span class="wd-badge wd-air" title="${escapeHtml(t('Air quality: {band} (EAQI {aqi})', { band: t('air|' + md.air.label), aqi: md.air.aqi }))}">😷</span>`);
+      if (md && md.pollen && md.pollen.types.some(t => t.level >= 2)) badges.push(`<span class="wd-badge wd-pollen" title="${escapeHtml(t('High pollen: {types}', { types: md.pollen.types.filter(pt => pt.level >= 2).map(pt => t(pt.label)).join(', ') }))}">🌼</span>`);
+      if (md && md.lowVis) badges.push(`<span class="wd-badge wd-vis" title="${escapeHtml(t('Low visibility, down to {vis}', { vis: fmtElev(md.lowVis.minM) }))}">🌫️</span>`);
+      const summitRow = md && md.summit
+        ? `<div class="wd-row4" title="${escapeHtml(t("Forecast at the route's high point ({ele})", { ele: fmtElev(md.high.ele) }))}">⛰ ${fmtTempShort(md.summit.hi)} / ${fmtTempShort(md.summit.lo)}</div>`
+        : '';
 
       const score = scores[i];
       const card = document.createElement('div');
       card.className = 'weather-day' +
         (i === bestIdx      ? ' is-best' : '') +
         (score >= 70        ? ' is-bad'  : '');
-      card.title = desc + ' — click for hourly';
+      card.title = t('{weather} — click for hourly', { weather: desc });
       card.innerHTML = `
         <div class="wd-row1">
           <span class="wd-dow">${dow}</span>
@@ -6461,7 +7513,8 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
         <div class="wd-row3">
           <span>💧${precipStr}</span>
           <span>💨${windStr}</span>
-        </div>`;
+        </div>${summitRow}${badges.length ? `<div class="wd-badges">${badges.join('')}</div>` : ''}` +
+        (md && md.ens ? `<div class="wd-conf wd-conf-${md.ens.confidence}" title="${escapeHtml(t('{level}: how much {runs} forecast runs agree', { level: t(CONF_LABEL[md.ens.confidence]), runs: md.ens.runs }))}">${escapeHtml(t({ high: 'high conf.', medium: 'med. conf.', low: 'low conf.' }[md.ens.confidence]))}</div>` : '');
 
       card.addEventListener('click', () => {
         const wasSelected = selectedDayIndex === i;
@@ -6469,15 +7522,152 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
         if (wasSelected) {
           selectedDayIndex = null;
           hourlyEl.style.display = 'none';
+          renderMountainConditions(0);
         } else {
           selectedDayIndex = i;
           card.classList.add('is-selected');
           renderHourlyForecast(dateStr);
+          renderMountainConditions(i);
         }
       });
 
       daysEl.appendChild(card);
     });
+    if (keepSelected !== null && daysEl.children[keepSelected]) daysEl.children[keepSelected].click();
+    else renderMountainConditions(0);
+  }
+
+  // One-line-per-topic summary for a day (today unless a day card is selected).
+  function renderMountainConditions(i) {
+    const el = document.getElementById('weather-mountain');
+    if (!el) return;
+    const c = conditionRows(i, { mountain: infoOn('mountain'), air: true });
+    el.innerHTML = c && c.rows.length
+      ? `<h4 class="wm-title">${c.title} · ${escapeHtml(c.dayName)}</h4><ul class="wm-list">` +
+        c.rows.map(r => `<li class="${r.cls || ''}"><span class="wm-icon">${r.icon}</span><span>${r.html !== undefined ? r.html : escapeHtml(r.text)}</span></li>`).join('') + '</ul>'
+      : '';
+  }
+
+  // The day's condition rows ({ icon, text | html, cls }), shared by the forecast panel
+  // and the printable route sheet. show.mountain / show.air pick the groups.
+  function conditionRows(i, show) {
+    const w = currentWeatherData;
+    if (!w || !w.daily || !w.daily.time[i]) return null;
+    const dateStr = w.daily.time[i];
+    const md = mountainDay(dateStr, i);
+    const dayName = i === 0 ? t('Today') : new Date(dateStr + 'T12:00:00').toLocaleDateString(I18n.locale(), { weekday: 'long', day: 'numeric', month: 'short' });
+    const rows = [];
+
+    if (md.high) {
+      let txt = t('High point {ele}', { ele: fmtElev(md.high.ele) });
+      if (md.summit) txt = t('High point {ele}: {hi} / {lo}', { ele: fmtElev(md.high.ele), hi: fmtTemp(md.summit.hi), lo: fmtTemp(md.summit.lo) });
+      else if (w.baseElevation != null) txt = t('High point {ele} (close to the forecast altitude, so the temperatures above apply)', { ele: fmtElev(md.high.ele) });
+      rows.push({ icon: '⛰', text: txt });
+    }
+    if (md.freezing !== null) {
+      const below = md.high && md.freezing < md.high.ele;
+      const fl = fmtElev(md.freezing);
+      rows.push({ icon: '❄️', cls: below ? 'is-warn' : '',
+        text: !md.high ? t('Freezing level {fl}', { fl })
+          : below ? t('Freezing level {fl} — below the high point: expect ice or snow above about {above}', { fl, above: fmtElev(Math.round(md.freezing / 100) * 100) })
+          : t('Freezing level {fl} — above the whole route', { fl }) });
+    }
+    const newSnow = md.summit && md.summit.snowfall != null ? md.summit.snowfall : md.snowfall;
+    const depthM = md.summit && md.summit.snowDepthM != null ? md.summit.snowDepthM : md.snowDepthM;
+    const snowParts = [];
+    if (newSnow > 0) snowParts.push(t('{cm} new', { cm: fmtSnowCm(newSnow) }));
+    if (depthM > 0.01) snowParts.push(t('{cm} on the ground', { cm: fmtSnowCm(depthM * 100) }));
+    if (snowParts.length) {
+      rows.push({ icon: '🌨', text: (md.summit ? t('Snow at the high point: {what}', { what: snowParts.join(', ') }) : t('Snow: {what}', { what: snowParts.join(', ') })) });
+    }
+    if (md.stormLevel) {
+      const hours = MountainWeather.formatHourRanges(md.storm.map(x => x.hour));
+      rows.push({ icon: '⚡', cls: md.stormLevel === 2 ? 'is-bad' : 'is-warn',
+        text: md.stormLevel === 2
+          ? t('Thunderstorm risk {hours} — likely: plan to be off summits and ridges by then', { hours })
+          : t('Thunderstorm risk {hours} — possible', { hours }) });
+    }
+    if (md.gust > 40) rows.push({ icon: '🌬️', cls: md.gust > 60 ? 'is-warn' : '', text: t('Gusts up to {speed} {unit}', { speed: fmtWind(md.gust), unit: windUnitLabel() }) });
+    if (uvWarning(md)) {
+      const p = { uv: md.uv.max.toFixed(0), cat: t('uv|' + MountainWeather.uvCategory(md.uv.max)), hours: md.uv.hours.length ? MountainWeather.formatHourRanges(md.uv.hours) : '' };
+      rows.push({ icon: '🕶️', cls: md.uv.max >= 8 ? 'is-bad' : 'is-warn',
+        text: (p.hours ? t('UV up to {uv} ({cat}) {hours}', p) : t('UV up to {uv} ({cat})', p)) + ' — ' +
+              (snowOnGround(md) ? t('snow on the ground reflects most UV, so exposure is much higher: sunglasses and sunscreen') : t('sunglasses and sunscreen')) });
+    }
+    if (md.lowVis) {
+      const off = terrainState && terrainState.result ? terrainState.result.totals.unknown : 0;
+      const p = { hours: MountainWeather.formatHourRanges(md.lowVis.hours), vis: fmtElev(md.lowVis.minM), off: fmtDist(off) };
+      rows.push({ icon: '🌫️', cls: md.lowVis.minM < 200 ? 'is-bad' : 'is-warn',
+        text: t('Low visibility (fog or low cloud) {hours}, down to {vis}', p) +
+              (off > 0.2 ? ' — ' + t('{off} of this route is off mapped paths, so navigation will be harder', p) : '') });
+    }
+    if (md.avalanche) {
+      const av = md.avalanche;
+      // Link to the service that issued the bulletin (meteo.ad, ICGC, Lauegi…).
+      const linkTo = x => {
+        const url = x && x.link && /^https:\/\//.test(x.link) ? x.link : 'https://www.avalanches.org/';
+        let host = 'avalanches.org';
+        try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (_) {}
+        return ` <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('Full bulletin ({site})', { site: host }))}</a>`;
+      };
+      if (av.rated.length) {
+        const top = av.rated[0];
+        const others = av.rated.slice(1).map(x => `${x.name}: ${x.r.max}`).join(', ');
+        const desc = top.r.icgc ? Avalanche.describeIcgc(top.r) : Avalanche.describe(top.r);
+        const quote = top.r.icgc && top.r.text ? ` <span class="wm-quote">ICGC: “${escapeHtml(top.r.text)}”</span>` : '';
+        rows.push({ icon: '🏔', cls: av.max >= 4 ? 'is-bad' : av.max === 3 ? 'is-warn' : '',
+          html: escapeHtml(t('Avalanche danger {desc} ({region})', { desc, region: top.name })) +
+                (others ? escapeHtml(' · ' + t('elsewhere on the route {others}', { others })) : '') + '.' + quote + linkTo(top) });
+      } else {
+        const names = av.unrated.map(x => x.name).join(', ');
+        rows.push({ icon: '🏔', html: escapeHtml(t('Avalanche danger: no danger level issued for {regions} on this day.', { regions: names })) + linkTo(av.unrated[0]) });
+      }
+    }
+    const mountainRows = rows.length; // rows so far are mountain conditions; air rows follow
+    if (md.airOn) {
+      if (md.airState === 'loading') rows.push({ icon: '😷', text: t('Air quality: loading…') });
+      else if (md.airState === 'error') rows.push({ icon: '😷', text: t('Air quality: could not load the forecast') });
+      else {
+        if (md.air) {
+          const p = { band: t('air|' + md.air.label), aqi: md.air.aqi, pollutant: md.air.mainPollutant ? t(md.air.mainPollutant) : '' };
+          rows.push({ icon: '😷', cls: md.air.level === 2 ? 'is-bad' : md.air.level === 1 ? 'is-warn' : '',
+            text: md.air.mainPollutant && md.air.level ? t('Air quality: {band} (EAQI {aqi}), mainly {pollutant}', p) : t('Air quality: {band} (EAQI {aqi})', p) });
+        } else {
+          rows.push({ icon: '😷', text: t('Air quality: no forecast this far ahead (about 4 days)') });
+        }
+        if (!md.pollen) rows.push({ icon: '🌼', text: t('Pollen: no forecast for this day (Europe only, about 3 days ahead)') });
+        else if (!md.pollen.types.length) rows.push({ icon: '🌼', text: t('Pollen: none expected') });
+        else {
+          const worst = md.pollen.types[0].level;
+          rows.push({ icon: '🌼', cls: worst >= 3 ? 'is-bad' : worst >= 2 ? 'is-warn' : '',
+            text: t('Pollen: {list}', { list: md.pollen.types.map(pt =>
+              t('{type} {level} ({grains} grains/m³)', { type: t(pt.label), level: t('pollen|' + pt.levelLabel), grains: Math.round(pt.max) })).join(', ') }) });
+        }
+      }
+    }
+    const airRows = rows.splice(mountainRows); // keep air & pollen apart from the mountain rows
+    if (md.ens) {
+      const e = md.ens;
+      const parts = [
+        t('rain or snow in {pct}% of {runs} runs', { pct: e.rainChance, runs: e.runs }),
+        t('max {lo} to {hi}', { lo: fmtTempShort(e.tempMax[0]), hi: fmtTemp(e.tempMax[1]) }),
+      ];
+      if (e.gust) parts.push(t('gusts {lo}–{hi} {unit}', { lo: fmtWind(e.gust[0]), hi: fmtWind(e.gust[1]), unit: windUnitLabel() }));
+      rows.push({ icon: '🎯', cls: e.confidence === 'low' ? 'is-warn' : '',
+        text: `${t(CONF_LABEL[e.confidence])} — ${parts.join(' · ')}` });
+    }
+    if (md.daylight) {
+      const d = md.daylight;
+      const p = { rise: d.sunrise, set: d.sunset, start: d.latest, dur: GPXParser.formatDuration(currentRouteDurationSec()) };
+      rows.push({ icon: '🌅', cls: d.tooLong ? 'is-warn' : '',
+        text: d.tooLong
+          ? t('Daylight {rise}–{set} — this route ({dur}) is longer than the daylight available', p)
+          : t('Daylight {rise}–{set} — start by {start} to finish a {dur} route 30 min before sunset', p) });
+    }
+
+    const shown = (show.mountain ? rows : []).concat(show.air ? airRows : []);
+    const title = show.mountain ? (airRows.length && show.air ? t('Mountain conditions & air') : t('Mountain conditions')) : t('Air & pollen');
+    return { title, dayName, dateStr, rows: shown };
   }
 
   function renderHourlyForecast(dateStr) {
@@ -6486,6 +7676,15 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
 
     const { time, temperature_2m, apparent_temperature,
             precipitation_probability, weathercode, windspeed_10m } = currentWeatherData.hourly;
+    const gusts = currentWeatherData.hourly.wind_gusts_10m || [];
+    const capes = currentWeatherData.hourly.cape || [];
+    const summitH = currentWeatherData.summit && currentWeatherData.summit.hourly;
+    const ens = currentWeatherData.ensemble;
+    const summitTemp = ts => {
+      if (!summitH) return null;
+      const k = summitH.time.indexOf(ts);
+      return k >= 0 ? summitH.temperature_2m[k] : null;
+    };
 
     const isImperial = units === 'imperial';
     const tUnit      = isImperial ? '°F' : '°C';
@@ -6495,11 +7694,16 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
 
     // Compute scores for all hours of this day
     const dayIndices = time.reduce((acc, ts, j) => { if (ts.startsWith(dateStr)) acc.push(j); return acc; }, []);
+    const hourStorm = j => MountainWeather.stormRisk(capes[j], precipitation_probability[j], weathercode[j]);
     const hourScores = dayIndices.map(j =>
-      dayConditionScore(weathercode[j], (precipitation_probability[j] ?? 0) / 10, windspeed_10m[j])
+      dayConditionScore(weathercode[j], (precipitation_probability[j] ?? 0) / 10, windspeed_10m[j], gusts[j] || 0, hourStorm(j))
     );
-    const minHourScore = Math.min(...hourScores);
-    const bestHourIdx  = minHourScore < 30 ? dayIndices[hourScores.indexOf(minHourScore)] : -1;
+    // "Best hour" only among daylight hours: a calm 03:00 isn't useful advice.
+    const isDay = currentWeatherData.hourly.is_day;
+    const candidates = dayIndices.map((j, k) => ({ j, score: hourScores[k] }))
+      .filter(c => !isDay || isDay[c.j] === 1);
+    const best = candidates.reduce((m, c) => (!m || c.score < m.score ? c : m), null);
+    const bestHourIdx = best && best.score < 30 ? best.j : -1;
 
     hourlyEl.innerHTML = '';
     const scroll = document.createElement('div');
@@ -6516,19 +7720,33 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
       const wind = isImperial ? toMph(windspeed_10m[j]) : Math.round(windspeed_10m[j]);
       const windUnit = isImperial ? 'mph' : 'km/h';
       const prob = precipitation_probability[j] ?? 0;
-      const hScore = dayConditionScore(code, prob / 10, windspeed_10m[j]);
+      const storm = hourStorm(j);
+      const hScore = dayConditionScore(code, prob / 10, windspeed_10m[j], gusts[j] || 0, storm);
+      const gust = gusts[j] && gusts[j] > windspeed_10m[j] + 10 ? ` (${isImperial ? toMph(gusts[j]) : Math.round(gusts[j])})` : '';
+      const st = summitTemp(ts);
 
       const chip = document.createElement('div');
       chip.className = 'weather-hour' +
         (j === bestHourIdx ? ' is-best' : '') +
-        (hScore >= 70      ? ' is-bad'  : '');
+        (hScore >= 70      ? ' is-bad'  : '') +
+        (storm             ? ' is-storm' : '');
+      if (storm) chip.title = storm === 2 ? t('Thunderstorm likely') : t('Thunderstorm possible');
       chip.innerHTML = `
         <span class="wh-time">${hour}</span>
         <span class="wh-icon">${wmoIcon(code)}</span>
         <span class="wh-temp">${temp}${tUnit}</span>
-        <span class="wh-feel">feels ${feel}${tUnit}</span>
+        <span class="wh-feel">${escapeHtml(t('feels {temp}', { temp: feel + tUnit }))}</span>
         <span class="wh-prob">💧${prob}%</span>
-        <span class="wh-wind">💨${wind} ${windUnit}</span>`;
+        <span class="wh-wind">💨${wind}${gust} ${windUnit}</span>` +
+        (st !== null ? `<span class="wh-summit" title="${escapeHtml(t("At the route's high point"))}">⛰ ${fmtTempShort(st)}</span>` : '') +
+        (() => {
+          const eh = ens ? MountainWeather.ensembleHour(ens, ts) : null;
+          if (!eh || !eh.temp) return '';
+          const w = eh.wind ? ` · ${fmtWind(eh.wind[0])}–${fmtWind(eh.wind[1])}` : '';
+          return `<span class="wh-range" title="${escapeHtml(t('Likely range across forecast runs (middle 80%): temperature · wind'))}">` +
+                 `${fmtTempShort(eh.temp[0])}…${fmtTempShort(eh.temp[1])}${w}</span>`;
+        })() +
+        (storm ? `<span class="wh-storm">⚡ ${escapeHtml(storm === 2 ? t('storm likely') : t('storm possible'))}</span>` : '');
       scroll.appendChild(chip);
     });
 
@@ -6568,7 +7786,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
       85: 'Snow showers', 86: 'Heavy snow showers',
       95: 'Thunderstorm', 96: 'Thunderstorm + hail', 99: 'Thunderstorm + heavy hail',
     };
-    return map[code] ?? 'Unknown';
+    return t(map[code] ?? 'Unknown');
   }
 
   // ── Mobile helpers ────────────────────────────────────────────────────────────
@@ -6745,6 +7963,146 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     btn.addEventListener('click', openStatsModal);
 
     document.getElementById('stats-modal-close').addEventListener('click', closeStatsModal);
+    document.getElementById('transit-form').addEventListener('submit', e => { e.preventDefault(); runTransitSearch(); });
+    document.getElementById('transit-place').addEventListener('input', () => { transitPlace = null; });
+    document.getElementById('transit-locate').addEventListener('click', () => {
+      if (!navigator.geolocation) return;
+      const el = document.getElementById('transit-results');
+      el.innerHTML = '<p class="weather-loading">Finding your location…</p>';
+      navigator.geolocation.getCurrentPosition(pos => {
+        transitPlace = { name: 'My location', lat: pos.coords.latitude, lon: pos.coords.longitude };
+        document.getElementById('transit-place').value = 'My location';
+        runTransitSearch();
+      }, () => { el.innerHTML = '<p class="weather-error">Could not get your location.</p>'; }, { timeout: 10000 });
+    });
+
+    // ℹ️ route info card
+    const riCard = document.createElement('div');
+    riCard.id = 'route-info-card';
+    riCard.className = 'route-info-card';
+    riCard.hidden = true;
+    riCard.setAttribute('role', 'dialog');
+    riCard.setAttribute('aria-label', t('Route info'));
+    document.body.appendChild(riCard);
+    document.getElementById('btn-route-info').addEventListener('click', e => {
+      e.stopPropagation();
+      if (routeInfoOpen) closeRouteInfo(); else openRouteInfo();
+    });
+    document.addEventListener('mousedown', e => {
+      if (routeInfoOpen && !riCard.contains(e.target) && !e.target.closest('#btn-route-info')) closeRouteInfo();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && routeInfoOpen) closeRouteInfo(); });
+    document.getElementById('details-panel').addEventListener('scroll', placeRouteInfo, { passive: true });
+    window.addEventListener('resize', placeRouteInfo);
+
+    // Hover / focus legend: one floating box, placed below the icon, or above it when
+    // there's no room below (e.g. the icon row is at the bottom of the panel).
+    const tip = document.createElement('div');
+    tip.id = 'info-tip';
+    tip.setAttribute('role', 'tooltip');
+    document.body.appendChild(tip);
+    let tipBtn = null, tipTimer = null;
+    function placeTip() {
+      if (!tipBtn) return;
+      tip.innerHTML = `<div class="tip-name">${escapeHtml(tipBtn.dataset.tipName || '')}</div>` +
+        `<div>${escapeHtml(tipBtn.dataset.tipDesc || '')}</div><div class="tip-hint">${escapeHtml(tipBtn.dataset.tipHint || '')}</div>`;
+      const r = tipBtn.getBoundingClientRect(), t = tip.getBoundingClientRect(), gap = 8;
+      const below = r.bottom + gap + t.height <= window.innerHeight - 4;
+      const top = below ? r.bottom + gap : r.top - gap - t.height;
+      const left = Math.min(Math.max(4, r.right - t.width), window.innerWidth - t.width - 4); // right-aligned to the icon
+      tip.style.top = `${Math.max(4, top)}px`;
+      tip.style.left = `${left}px`;
+    }
+    function showTip(btn) {
+      tipBtn = btn;
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(() => { placeTip(); tip.classList.add('is-visible'); }, 150);
+    }
+    function hideTip() {
+      clearTimeout(tipTimer);
+      tipBtn = null;
+      tip.classList.remove('is-visible');
+    }
+    document.querySelectorAll('.info-toggle').forEach(btn => {
+      btn.addEventListener('click', () => { onInfoToggle(btn.dataset.info); if (tipBtn === btn) placeTip(); });
+      btn.addEventListener('mouseenter', () => showTip(btn));
+      btn.addEventListener('mouseleave', hideTip);
+      btn.addEventListener('focus', () => { if (btn.matches(':focus-visible')) showTip(btn); });
+      btn.addEventListener('blur', hideTip);
+      btn.setAttribute('aria-describedby', 'info-tip');
+    });
+    document.getElementById('details-panel').addEventListener('scroll', hideTip, { passive: true });
+    syncInfoToggleButtons();
+
+    // ── Sea conditions (🌊 map tool): forecast for the sea nearest the map centre ──
+    let seaUnsub = null, seaTimer = null, seaGen = 0;
+    const seaBtn = document.getElementById('btn-sea');
+    const seaPanel = document.getElementById('sea-panel');
+    const seaBody = document.getElementById('sea-panel-body');
+    function stopSea() {
+      seaGen++;
+      if (seaUnsub) { seaUnsub(); seaUnsub = null; }
+      clearTimeout(seaTimer);
+      seaPanel.style.display = 'none';
+      seaBtn.classList.remove('active');
+      seaBtn.title = 'Show sea conditions near the map centre';
+    }
+    async function refreshSea() {
+      const gen = ++seaGen;
+      const { lat, lng } = MapManager.getViewState();
+      seaBody.innerHTML = '<p class="sea-msg">Loading…</p>';
+      try {
+        const params = new URLSearchParams({
+          latitude: lat.toFixed(4), longitude: lng.toFixed(4), timezone: 'auto', forecast_days: 5,
+          daily: 'wave_height_max,wave_direction_dominant,wave_period_max,swell_wave_height_max',
+          hourly: 'sea_surface_temperature',
+        });
+        const r = await fetch(`https://marine-api.open-meteo.com/v1/marine?${params}`);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const d = await r.json();
+        if (gen !== seaGen) return;
+        renderSea(d, lat, lng);
+      } catch (err) {
+        if (gen !== seaGen) return;
+        seaBody.innerHTML = '<p class="sea-msg">Could not load the sea forecast.</p>';
+      }
+    }
+    function renderSea(d, lat, lng) {
+      const days = AirSea.seaDays(d);
+      if (!days) {
+        seaBody.innerHTML = '<p class="sea-msg">No sea data here. Pan the map so its centre is on or near the coast.</p>';
+        return;
+      }
+      const imperial = units === 'imperial';
+      const h = m => m == null ? '—' : imperial ? `${(m * 3.28084).toFixed(1)} ft` : `${m.toFixed(1)} m`;
+      const t = c => c == null ? '—' : imperial ? `${Math.round(c * 9 / 5 + 32)}°F` : `${c.toFixed(0)}°C`;
+      const km = GPXParser.haversine(lat, lng, d.latitude, d.longitude);
+      const where = km > 1 ? ` · nearest sea point ${imperial ? (km * KM_TO_MI).toFixed(0) + ' mi' : km.toFixed(0) + ' km'} away` : '';
+      seaBody.innerHTML =
+        `<p class="sea-where">${d.latitude.toFixed(2)}°, ${d.longitude.toFixed(2)}°${escapeHtml(where)}</p>` +
+        `<table class="sea-table"><thead><tr><th></th><th>Waves</th><th>From</th><th>Period</th><th>Swell</th><th>Sea</th></tr></thead><tbody>` +
+        days.map(x => {
+          const day = new Date(x.date + 'T12:00:00').toLocaleDateString(I18n.locale(), { weekday: 'short', day: 'numeric' });
+          const rough = x.waveMax >= 2.5 ? ' is-bad' : x.waveMax >= 1.25 ? ' is-warn' : '';
+          return `<tr><td>${escapeHtml(day)}</td>` +
+            `<td class="sea-wave${rough}" title="${escapeHtml(x.state || '')}">${escapeHtml(h(x.waveMax))}<span class="sea-state">${escapeHtml(x.state || '')}</span></td>` +
+            `<td>${escapeHtml(x.from || '—')}</td><td>${x.period != null ? Math.round(x.period) + ' s' : '—'}</td>` +
+            `<td>${escapeHtml(h(x.swellMax))}</td><td>${escapeHtml(t(x.sst))}</td></tr>`;
+        }).join('') + '</tbody></table>' +
+        '<p class="sea-note">Max wave height per day (open sea, not the shoreline). Open-Meteo marine model.</p>';
+    }
+    seaBtn.addEventListener('click', () => {
+      if (seaUnsub) { stopSea(); return; }
+      seaBtn.classList.add('active');
+      seaBtn.title = 'Hide sea conditions';
+      seaPanel.style.display = 'block';
+      refreshSea();
+      seaUnsub = MapManager.onViewChange(() => { clearTimeout(seaTimer); seaTimer = setTimeout(refreshSea, 800); });
+    });
+    document.getElementById('sea-panel-close').addEventListener('click', stopSea);
+    seaBtn.addEventListener('sea-refresh', refreshSea); // fired by the km/mi toggle
+
+
     document.getElementById('stats-modal').addEventListener('click', e => {
       if (e.target === e.currentTarget) closeStatsModal();
     });
@@ -6768,13 +8126,11 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     });
     document.getElementById('stats-progress-time-prev').addEventListener('click', () => {
       stepStatsTimeNav(-1);
-      const scopeRoute = getScopedRoute();
-      if (scopeRoute) renderProgressChart(scopeRoute);
+      refreshStatsModal(); // totals too, not just the chart, so they show the same period
     });
     document.getElementById('stats-progress-time-next').addEventListener('click', () => {
       stepStatsTimeNav(1);
-      const scopeRoute = getScopedRoute();
-      if (scopeRoute) renderProgressChart(scopeRoute);
+      refreshStatsModal(); // totals too, not just the chart, so they show the same period
     });
 
     document.querySelectorAll('#stats-progress-toggle .stats-period-opt').forEach(opt => {
@@ -7003,7 +8359,9 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     route.activity = activityKey || undefined;
     document.getElementById('activity-picker')?.remove();
     if (route.source === 'saved' && typeof route.id === 'number') {
-      Storage.saveRoute(route).catch(err => console.warn('Activity persist failed:', err));
+      Storage.saveRoute(route)
+        .then(() => { backupNeeded = true; scheduleBackup(); })
+        .catch(err => console.warn('Activity persist failed:', err));
     }
     buildCategoryPills();
     renderFileTree();
@@ -7045,6 +8403,34 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
       });
       container.appendChild(item);
     });
+
+    // Overlays: checkboxes that stack on any basemap (the panel stays open).
+    const head = document.createElement('div');
+    head.className = 'panel-subheader';
+    head.textContent = 'Overlays';
+    container.appendChild(head);
+    MapManager.getTrailOverlays().forEach(o => {
+      const row = document.createElement('label');
+      row.className = 'layer-overlay-option';
+      row.innerHTML = `<input type="checkbox" ${o.active ? 'checked' : ''} /> <span>${escapeHtml(o.label)}</span>` +
+                      '<span class="layer-option-src">Waymarked Trails</span>';
+      row.querySelector('input').addEventListener('change', e => {
+        MapManager.setTrailOverlay(o.id, e.target.checked);
+        saveTrailOverlayPrefs();
+      });
+      container.appendChild(row);
+    });
+  }
+
+  const TRAIL_OVERLAY_PREF_KEY = 'gpxlib-trail-overlays';
+  function saveTrailOverlayPrefs() {
+    localStorage.setItem(TRAIL_OVERLAY_PREF_KEY,
+      JSON.stringify(MapManager.getTrailOverlays().filter(o => o.active).map(o => o.id)));
+  }
+  function restoreTrailOverlays() {
+    let ids = [];
+    try { ids = JSON.parse(localStorage.getItem(TRAIL_OVERLAY_PREF_KEY) || '[]'); } catch (_) {}
+    ids.forEach(id => MapManager.setTrailOverlay(id, true));
   }
 
   // ── Difficulty badge ──────────────────────────────────────────────────────────
@@ -7145,6 +8531,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     if (document.documentElement.getAttribute('data-theme') === 'dark') {
       MapManager.setMapType(MAP_DEFAULT_DARK_LAYER);
     }
+    restoreTrailOverlays();
 
     // Deploy date + GitHub link
     document.getElementById('deploy-date').textContent = DEPLOY_DATE;
@@ -7246,6 +8633,9 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
         updateStatDisplay();
         if (currentPoints.length && currentStats) renderElevationChart(currentPoints, currentStats, currentWaypoints);
         if (currentWeatherData) renderWeatherDays(currentWeatherData.daily);
+        if (terrainState && terrainState.result) applyTerrainVisibility();
+        renderRouteInfo();
+        if (document.getElementById('btn-sea').classList.contains('active')) document.getElementById('btn-sea').dispatchEvent(new Event('sea-refresh'));
         renderSearchFilterChips(parseNumericFilters(searchQuery).filters);
       });
     });
@@ -7264,6 +8654,10 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
     document.getElementById('dl-simplified').addEventListener('click', () => {
       dlMenu.hidden = true;
       if (currentGpxText) downloadGpx(simplifyGpxForSharing(currentGpxText), 'simplified');
+    });
+    document.getElementById('dl-sheet').addEventListener('click', () => {
+      dlMenu.hidden = true;
+      printRouteSheet();
     });
     document.addEventListener('click', () => { dlMenu.hidden = true; });
 
@@ -7384,7 +8778,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
 
     // Share trim picker
     document.getElementById('share-trim-cancel') .addEventListener('click', closeShareTrimPicker);
-    document.getElementById('share-trim-full')   .addEventListener('click', () => { closeShareTrimPicker(); doShare(currentGpxText); });
+    document.getElementById('share-trim-full')   .addEventListener('click', () => { closeShareTrimPicker(); doShare(currentGpxText, { full: true }); });
     document.getElementById('share-trim-confirm').addEventListener('click', confirmShareTrim);
 
     // Trim route button (edit start/end points)
@@ -7458,6 +8852,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
       const name  = document.getElementById('place-cat-name-input').value.trim();
       if (!name) return;
       addPlaceCategory(name, emoji);
+      scheduleBackup();
       document.getElementById('place-cat-emoji-input').value = '';
       document.getElementById('place-cat-name-input').value  = '';
       renderPlaceCategoriesManager();
@@ -7581,7 +8976,7 @@ let editingZoneId  = null; // zone id being edited, or null for add mode
 
     // Prompt before leaving if library has unexported/unbacked-up changes
     window.addEventListener('beforeunload', e => {
-      if (backupNeeded && !getBackupRepo()) {
+      if (backupNeeded && (!getBackupRepo() || !getPat())) {
         e.preventDefault();
         e.returnValue = '';
       }

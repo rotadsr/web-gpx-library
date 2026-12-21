@@ -19,6 +19,15 @@ const GPXParser = (() => {
                  || parent.getElementsByTagName(tag)[0];
       return el ? el.textContent.trim() : null;
     }
+    // Direct child only: getText() searches all descendants, so on a file without
+    // <metadata><name> it would pick up the first <wpt><name> (or a <trkpt>'s) instead.
+    function getChildText(parent, tag) {
+      if (!parent) return null;
+      for (const el of parent.children) {
+        if (el.localName === tag) return el.textContent.trim();
+      }
+      return null;
+    }
 
     // --- Metadata ---
     const metaEl = doc.getElementsByTagNameNS(ns, 'metadata')[0]
@@ -29,22 +38,24 @@ const GPXParser = (() => {
       || metaEl.getElementsByTagName('author')[0])
       : null;
 
+    // GPX 1.1 keeps these in <metadata>; GPX 1.0 puts them directly under <gpx>.
+    const rootEl = doc.documentElement;
+    const fromHeader = tag => getChildText(metaEl, tag) ?? getChildText(rootEl, tag);
     const metadata = {
-      name: getText(doc, 'name'),
-      description: getText(doc, 'desc'),
-      author: authorEl ? getText(authorEl, 'name') : null,
-      time: getText(doc, 'time'),
-      keywords: getText(doc, 'keywords'),
+      name: fromHeader('name'),
+      description: fromHeader('desc'),
+      author: authorEl ? (getChildText(authorEl, 'name') ?? (authorEl.children.length ? null : authorEl.textContent.trim() || null)) : getChildText(rootEl, 'author'),
+      time: fromHeader('time'),
+      keywords: fromHeader('keywords'),
     };
 
     // Prefer metadata name over track name; also read <trk><type> as activity hint
     const trkNameEl = doc.getElementsByTagNameNS(ns, 'trk')[0]
                    || doc.getElementsByTagName('trk')[0];
-    if (!metadata.name && trkNameEl) {
-      metadata.name = getText(trkNameEl, 'name');
-    }
     if (trkNameEl) {
-      const trkType = getText(trkNameEl, 'type');
+      if (!metadata.name) metadata.name = getChildText(trkNameEl, 'name');
+      if (!metadata.description) metadata.description = getChildText(trkNameEl, 'desc');
+      const trkType = getChildText(trkNameEl, 'type');
       if (trkType) metadata.activity = trkType;
     }
 
@@ -61,18 +72,25 @@ const GPXParser = (() => {
     const parseTime = el => { const d = el ? new Date(el.textContent) : null; return d && !isNaN(d) ? d : null; };
     const validCoord = (lat, lon) => isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
 
-    const points = trkptEls.map(el => {
+    // The first valid point of every <trkseg> after the first one is marked segStart, so
+    // the stats don't count the jump between segments (e.g. merged routes, or a recording
+    // paused and resumed elsewhere) as distance travelled or elevation gained.
+    const points = [];
+    let prevSeg = null, newSeg = false;
+    for (const el of trkptEls) {
+      if (el.parentNode !== prevSeg) { newSeg = prevSeg !== null; prevSeg = el.parentNode; }
+      const lat = parseFloat(el.getAttribute('lat'));
+      const lon = parseFloat(el.getAttribute('lon'));
+      if (!validCoord(lat, lon)) continue;
       const eleEl = el.getElementsByTagNameNS(ns, 'ele')[0]
                  || el.getElementsByTagName('ele')[0];
       const timeEl = el.getElementsByTagNameNS(ns, 'time')[0]
                   || el.getElementsByTagName('time')[0];
-      return {
-        lat: parseFloat(el.getAttribute('lat')),
-        lon: parseFloat(el.getAttribute('lon')),
-        ele: parseEle(eleEl),
-        time: parseTime(timeEl),
-      };
-    }).filter(p => validCoord(p.lat, p.lon));
+      const p = { lat, lon, ele: parseEle(eleEl), time: parseTime(timeEl) };
+      if (newSeg && points.length) p.segStart = true;
+      newSeg = false;
+      points.push(p);
+    }
 
     const stats = computeStats(points);
 
@@ -138,6 +156,7 @@ const GPXParser = (() => {
     const cumulativeDistances = [0];
 
     for (let i = 1; i < points.length; i++) {
+      if (points[i].segStart) { cumulativeDistances.push(totalDistance); continue; } // gap between segments
       const d = haversine(points[i - 1].lat, points[i - 1].lon,
                           points[i].lat, points[i].lon);
       totalDistance += d;
@@ -152,8 +171,12 @@ const GPXParser = (() => {
     }
 
     const elevations = points.map(p => p.ele).filter(e => e !== null);
-    const maxElevation = elevations.length ? Math.max(...elevations) : null;
-    const minElevation = elevations.length ? Math.min(...elevations) : null;
+    // A loop, not Math.max(...arr): spreading ~120k+ values overflows the call stack.
+    let maxElevation = null, minElevation = null;
+    for (const e of elevations) {
+      if (maxElevation === null || e > maxElevation) maxElevation = e;
+      if (minElevation === null || e < minElevation) minElevation = e;
+    }
     const elevationRange = maxElevation !== null && minElevation !== null
       ? Math.round(maxElevation - minElevation) : null;
 
