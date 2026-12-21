@@ -22,13 +22,14 @@ const TrackCreator = (() => {
   let currentMode = 'snap';
   let profile = PROFILES[0].value;
   let lastGpxText = null;
+  let routeCurrent = false; // lastGpxText reflects every placed point (not stale or failed)
   let lastPoints = null;
   let lastStats = null;
   let requestGen = 0;
   let debounceTimer = null;
   let onUpdate = null;
 
-  function notify(status, error) {
+  function notify(status, error, warning) {
     if (!onUpdate) return;
     onUpdate({
       status,
@@ -36,6 +37,7 @@ const TrackCreator = (() => {
       points: lastPoints,
       stats: lastStats,
       error: error || null,
+      warning: warning || null,
     });
   }
 
@@ -48,7 +50,7 @@ const TrackCreator = (() => {
   }
 
   function hasRoute() {
-    return !!lastGpxText;
+    return !!lastGpxText && routeCurrent;
   }
 
   function setMode(mode) {
@@ -86,6 +88,7 @@ const TrackCreator = (() => {
     redoStack = [];
     currentMode = 'snap';
     lastGpxText = null;
+    routeCurrent = false;
     lastPoints = null;
     lastStats = null;
     requestGen++;
@@ -115,6 +118,9 @@ const TrackCreator = (() => {
       return;
     }
 
+    // Until the recompute succeeds, the last built track is missing the latest change,
+    // so it must not be saved (it would silently drop the newest points).
+    routeCurrent = false;
     notify('pending');
     debounceTimer = setTimeout(recompute, DEBOUNCE_MS);
   }
@@ -168,8 +174,105 @@ const TrackCreator = (() => {
     return { points: parsed.points };
   }
 
-  function processDrawRun(run) {
-    return { points: run.points.map(p => ({ lat: p.lat, lon: p.lon, ele: null, time: null })) };
+  // ── Drawn (straight-line) stretches ──────────────────────────────────────────
+  // Clicks are joined by straight lines with no data of their own, so each line is
+  // filled with a point every DENSIFY_STEP_M and their heights come from the
+  // Open-Meteo elevation API (Copernicus DEM, ~90 m grid). That gives drawn and
+  // mixed routes a real elevation profile, gain and gradient, like snapped ones.
+
+  const ELEVATION_URL = 'https://api.open-meteo.com/v1/elevation';
+  const ELEVATION_BATCH = 100;   // the API's maximum coordinates per request
+  const DENSIFY_STEP_M = 25;
+  const DENSIFY_MAX_POINTS = 2000; // per drawn stretch → at most 20 elevation requests
+  const elevationCache = new Map(); // "lat,lon" (5 dp) → metres; survives recomputes
+
+  /**
+   * Points along the straight legs between clicks, every ~stepM metres (clicks kept).
+   * The spacing widens on very long lines (e.g. clicks made while zoomed out to a
+   * whole country) so a stretch never exceeds maxPoints.
+   */
+  function densify(points, stepM = DENSIFY_STEP_M, maxPoints = DENSIFY_MAX_POINTS) {
+    let totalM = 0;
+    for (let i = 1; i < points.length; i++) {
+      totalM += GPXParser.haversine(points[i - 1].lat, points[i - 1].lon, points[i].lat, points[i].lon) * 1000;
+    }
+    stepM = Math.max(stepM, totalM / maxPoints);
+    const out = [];
+    for (let i = 0; i < points.length; i++) {
+      const b = points[i];
+      if (i > 0) {
+        const a = points[i - 1];
+        const n = Math.floor(GPXParser.haversine(a.lat, a.lon, b.lat, b.lon) * 1000 / stepM);
+        for (let k = 1; k < n; k++) {
+          const t = k / n;
+          out.push({ lat: a.lat + (b.lat - a.lat) * t, lon: a.lon + (b.lon - a.lon) * t });
+        }
+      }
+      out.push({ lat: b.lat, lon: b.lon });
+    }
+    return out.map(p => ({ lat: +p.lat.toFixed(6), lon: +p.lon.toFixed(6), ele: null, time: null }));
+  }
+
+  const elevKey = p => p.lat.toFixed(5) + ',' + p.lon.toFixed(5);
+
+  // Fills p.ele from the cache, fetching only points not seen before.
+  async function fillElevations(points) {
+    const missing = [];
+    const seen = new Set();
+    for (const p of points) {
+      const k = elevKey(p);
+      if (!elevationCache.has(k) && !seen.has(k)) { seen.add(k); missing.push(p); }
+    }
+    for (let i = 0; i < missing.length; i += ELEVATION_BATCH) {
+      const batch = missing.slice(i, i + ELEVATION_BATCH);
+      const params = new URLSearchParams({
+        latitude:  batch.map(p => p.lat.toFixed(5)).join(','),
+        longitude: batch.map(p => p.lon.toFixed(5)).join(','),
+      });
+      const resp = await fetch(ELEVATION_URL + '?' + params);
+      if (!resp.ok) throw new Error('Elevation service error ' + resp.status);
+      const json = await resp.json();
+      const eles = json.elevation || [];
+      if (eles.length !== batch.length) throw new Error('Elevation service returned an unexpected response');
+      batch.forEach((p, j) => { if (Number.isFinite(eles[j])) elevationCache.set(elevKey(p), eles[j]); });
+    }
+    for (const p of points) {
+      const e = elevationCache.get(elevKey(p));
+      p.ele = e === undefined ? null : e;
+    }
+  }
+
+  /**
+   * Moving average of elevation over ±halfWindowM metres (in place). The elevation
+   * model is a ~90 m grid returned in whole metres, so points 25 m apart come back as
+   * a staircase — several identical heights, then a jump — which reads as alternating
+   * flat and very steep ground. Averaging over about one grid cell restores the slope.
+   */
+  function smoothElevations(points, halfWindowM = 50) {
+    const n = points.length;
+    if (n < 3) return points;
+    const cum = [0];
+    for (let i = 1; i < n; i++) cum.push(cum[i - 1] + GPXParser.haversine(points[i - 1].lat, points[i - 1].lon, points[i].lat, points[i].lon) * 1000);
+    const src = points.map(p => p.ele);
+    let lo = 0, hi = 0, sum = 0, count = 0;
+    for (let i = 0; i < n; i++) {
+      while (hi < n && cum[hi] - cum[i] <= halfWindowM) { if (src[hi] !== null) { sum += src[hi]; count++; } hi++; }
+      while (cum[i] - cum[lo] > halfWindowM) { if (src[lo] !== null) { sum -= src[lo]; count--; } lo++; }
+      if (src[i] !== null && count) points[i].ele = Math.round(sum / count * 10) / 10;
+    }
+    return points;
+  }
+
+  async function processDrawRun(run) {
+    const points = densify(run.points);
+    try {
+      await fillElevations(points);
+      smoothElevations(points);
+      return { points };
+    } catch (err) {
+      // Elevation is a bonus: keep the drawn line and say the profile is incomplete.
+      return { points, warning: 'Drawn sections have no elevation (elevation service unavailable).' };
+    }
   }
 
   function extractError(text) {
@@ -232,14 +335,16 @@ const TrackCreator = (() => {
     }
 
     lastGpxText = combinedGpx;
+    routeCurrent = true;
     lastPoints = parsed.points;
     lastStats = parsed.stats;
 
-    notify('ok');
+    const warned = results.find(r => r.warning);
+    notify('ok', null, warned ? warned.warning : null);
   }
 
   function getGpxText(name, description) {
-    if (!lastGpxText) return null;
+    if (!hasRoute()) return null;
 
     const parser = new DOMParser();
     const doc = parser.parseFromString(lastGpxText, 'text/xml');
@@ -287,5 +392,6 @@ const TrackCreator = (() => {
     getGpxText,
     hasRoute,
     setOnUpdate,
+    densify, smoothElevations, // exposed for tests
   };
 })();
